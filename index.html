@@ -19,11 +19,11 @@ body{font-family:-apple-system,"Helvetica Neue",Helvetica,"Hiragino Sans","Hirag
 #weather .r,#date .r{position:absolute;right:0;top:0;height:100%}
 #weather span,#weather svg,#date .d{display:inline-block;vertical-align:middle}
 #weather{font-weight:600}
-#weather svg{width:2em;height:2em;margin-right:.45em}
-#weather .lab{font-size:.42em;color:#a0a0a0;margin:0 .5em 0 1.9em;font-weight:400}
-#weather .drop{width:.5em;height:.7em;margin:0 .22em 0 .7em}
+#weather svg{width:2.2em;height:2.2em;margin-right:.35em}
+#weather .lab{font-size:.5em;color:#a0a0a0;margin:0 .3em 0 .9em;font-weight:400}
+#weather .drop{width:.72em;height:1em;margin:0 .2em 0 .35em}
 #weather .pop{color:#7fb0ff}
-#weather .area{font-size:.42em;color:#a0a0a0;margin-left:1.2em;font-weight:400}
+#weather .t{font-size:1.45em;font-weight:700;letter-spacing:-.02em}
 #weather .msg{font-size:.55em;color:#a0a0a0;font-weight:400}
 #time{-webkit-isolation:isolate;isolation:isolate}
 #time span{position:absolute;top:0;line-height:1;mix-blend-mode:screen}
@@ -124,7 +124,7 @@ function ymd(d){return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate
 
 /* ---- 時刻：4つの数字を色ごとに重ね、重なりを光のように混ぜる ---- */
 var W=0,H=0,M=0,size=100,base=0,vis=0,wd=[],blk=0.86,mw=0.6,shown='',secShown='';
-var areaTop=0,areaH=100,SS=0.11,SG=0.025,OV=0.13,GAP=0.2;
+var areaTop=0,areaH=100,SS=0.15,SG=0.025,OV=0.13,GAP=0.2;
 function measure(){
  var f=font(),p=$('probe'),i,b;p.style.fontFamily=f.f;p.style.fontWeight=f.w;wd=[];mw=0;
  for(i=0;i<10;i++){p.innerHTML=''+i;wd[i]=p.getBoundingClientRect().width/200;mw=Math.max(mw,wd[i]);}
@@ -134,13 +134,13 @@ function measure(){
 }
 function put(id,l,t,w,h){var e=$(id).style;e.left=l+'px';e.top=t+'px';e.width=w+'px';e.height=h+'px';e.lineHeight=h+'px';}
 function layout(){
- W=window.innerWidth;H=window.innerHeight;M=Math.round(W*0.07);measure();
- var inner=W-M*2,wS=Math.min(H*0.09,inner*0.056),dS=Math.min(H*0.16,inner*0.1),top=Math.max(H*0.07,14);
- var wH=wS*2,dH=dS*1.15,a=top+wH,b=H-top-dH;
+ W=window.innerWidth;H=window.innerHeight;M=Math.round(W*(W/H>1.7?0.07:0.032));measure();
+ var inner=W-M*2,wS=Math.min(H*0.108,inner*0.079),dS=Math.min(H*0.16,inner*0.1),top=Math.max(H*0.055,14);
+ var wH=wS*2.1,dH=dS*1.15,a=top+wH,b=H-top-dH;
  areaTop=a;areaH=b-a;
  put('weather',M,top,inner,wH);$('weather').style.fontSize=wS+'px';
  var t=$('time').style,f=font();t.fontFamily=f.f;t.fontWeight=f.w;
- put('date',M,b,inner,dH);$('date').style.fontSize=dS+'px';
+ put('date',M,b,inner,dH);dateSize=dS;
  shown='';secShown='';fitWeather();
 }
 function drawTime(){
@@ -177,11 +177,15 @@ function drawTime(){
  return n;
 }
 /* ---- 日付 ---- */
-var lastDay='',lastMin=-1;
+var lastDay='',lastMin=-1,dateSize=60;
 function drawDate(n){
  var g=n.getDay(),c=g===0?'#ff7a70':g===6?'#7fb0ff':'#fff';
  var D=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],O=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
- $('date').innerHTML='<div class="l"><span style="color:'+c+'">'+D[g]+'</span><span class="wd">'+O[n.getMonth()]+' '+n.getDate()+'</span></div>';
+ $('date').innerHTML='<div class="l"><span style="color:'+c+'">'+D[g]+'</span><span class="wd">'+O[n.getMonth()]+' '+n.getDate()+', '+n.getFullYear()+'</span></div>';
+ /* 長い曜日の日も1行に収める */
+ var e=$('date'),room=W-M*2,x;
+ e.style.fontSize=dateSize+'px';x=e.firstChild.offsetWidth;
+ if(x>room)e.style.fontSize=dateSize*room/x+'px';
 }
 /* ---- 天気 ---- */
 /* 天気マーク */
@@ -221,16 +225,17 @@ function drawWeather(failed){
  var w=load('clock.weather')||mem,e=$('weather');
  if(w&&w.day===ymd(new Date())&&w.area===areaKey()){
   var q=kind(w.code);
-  e.innerHTML='<div class="l">'+icon(q[1])+'<span>'+q[0]+'</span>'+(typeof w.pop==='number'?'<svg class="drop" viewBox="0 0 20 28"><path d="M10 1C13 8 19 13 19 19A9 9 0 0 1 1 19C1 13 7 8 10 1Z" fill="#5b9dff"/></svg><span class="pop">'+Math.round(w.pop)+'%</span>':'')+'<span class="area">'+S.area[0]+'</span></div>'+
-   '<div class="r"><span class="lab">High</span><span>'+w.max+'°</span><span class="lab">Low</span><span>'+w.min+'°</span></div>';
+  e.innerHTML='<div class="l">'+icon(q[1])+(typeof w.pop==='number'?'<svg class="drop" viewBox="0 0 20 28"><path d="M10 1C13 8 19 13 19 19A9 9 0 0 1 1 19C1 13 7 8 10 1Z" fill="#5b9dff"/></svg><span class="t pop">'+Math.round(w.pop)+'%</span>':'')+'</div>'+
+   '<div class="r"><span class="lab">H</span><span class="t" style="color:#ff9a3c">'+w.max+'°</span><span class="lab">L</span><span class="t" style="color:#5b9dff">'+w.min+'°</span></div>';
  }else e.innerHTML='<div class="l"><span class="msg">'+(failed?'Weather unavailable, retrying':'Loading weather…')+'</span></div>';
  fitWeather();
 }
 /* 長い天気名でも横幅に収める */
 function fitWeather(){
- var e=$('weather'),i,sum=0,wS=Math.min(H*0.085,(W-M*2)*0.056),room=(W-M*2)*0.97;
+ var e=$('weather'),i,sum=0,wS=Math.min(H*0.108,(W-M*2)*0.079),room=(W-M*2)*0.97;
  e.style.fontSize=wS+'px';
- for(i=0;i<e.children.length;i++)sum+=e.children[i].offsetWidth;
+ function width(){for(sum=0,i=0;i<e.children.length;i++)sum+=e.children[i].offsetWidth;}
+ width();
  if(sum>room)e.style.fontSize=wS*room/sum+'px';
 }
 var mem=null,timer=null;
@@ -376,8 +381,8 @@ function setArea(a){S.area=a;refresh();drawWeather();getWeather();}
 /* 対応している新しい機種では画面を消さない */
 function awake(){try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(){},function(){});}catch(e){}}
 document.addEventListener('visibilitychange',function(){if(!document.hidden){awake();lastMin=-1;tick();getWeather();}});
-window.addEventListener('resize',function(){layout();tick();});
-window.addEventListener('orientationchange',function(){setTimeout(function(){layout();tick();},400);});
+window.addEventListener('resize',function(){layout();lastMin=-1;tick();});
+window.addEventListener('orientationchange',function(){setTimeout(function(){layout();lastMin=-1;tick();},400);});
 refresh();awake();loop();
 setTimeout(function(){$('hint').style.display='none';},8000);
 })();
