@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>時計</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="時計">
+<meta name="format-detection" content="telephone=no,date=no">
+<style>
+html,body{margin:0;padding:0;height:100%;background:#000;overflow:hidden}
+body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif;color:#fff;
+ -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+#stage{position:absolute;top:0;left:0;width:100%;height:100%;cursor:pointer}
+#weather,#time,#date{position:absolute;left:0;width:100%;text-align:center;white-space:nowrap;line-height:1}
+#weather span,#weather svg{display:inline-block;vertical-align:middle}
+#weather .lab{font-size:.5em;color:#aaa;margin:0 .3em 0 1.3em}
+#weather .hi{color:#ff8a70}
+#weather .lo{color:#74b8ff}
+#weather .area{font-size:.5em;color:#aaa;margin-right:1em}
+#weather .msg{font-size:.6em;color:#999}
+#weather svg{width:1.5em;height:1.5em;margin-right:.35em}
+#time .c{display:inline-block;text-align:center;vertical-align:baseline;line-height:1}
+#date .wd{margin-left:.5em}
+#rabbit{display:none;position:absolute;top:0;left:0;pointer-events:none}
+#rabbit svg{display:block;width:100%;height:100%;overflow:visible}
+#hint{position:absolute;bottom:10px;left:0;width:100%;text-align:center;font-size:14px;color:#999}
+#panel{display:none;position:absolute;top:0;left:0;width:100%;height:100%;background:#000;background:rgba(0,0,0,.93);
+ overflow-y:scroll;-webkit-overflow-scrolling:touch}
+#inner{max-width:860px;margin:0 auto;padding:24px 50px 40px}
+#inner h2{font-size:16px;font-weight:600;color:#bbb;margin:22px 0 8px}
+button,select{font-family:inherit;font-size:17px;color:#fff;background:#222;border:2px solid #222;border-radius:10px;
+ min-height:46px;padding:6px 16px;margin:0 8px 8px 0;-webkit-appearance:none;appearance:none;vertical-align:top}
+button.on{border-color:#fff}
+#fonts button{width:132px;padding:8px 4px}
+#fonts b{display:block;font-size:30px;line-height:36px;height:36px;font-weight:400}
+#fonts small{font-size:13px;color:#bbb}
+#colors button{width:52px;height:52px;padding:0;border-radius:26px;border:4px solid #000}
+#colors button.on{border-color:#000;box-shadow:0 0 0 3px #fff}
+#close{float:right;background:#fff;color:#000;border-color:#fff;margin:0}
+#credit{font-size:13px;color:#999;margin-top:24px}
+#credit a{color:#bbb}
+#geo{font-size:14px;color:#bbb}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="weather"></div>
+  <div id="time"></div>
+  <div id="date"></div>
+</div>
+<div id="rabbit"></div>
+<div id="hint">時報の音を鳴らすには、一度画面をタップしてください（設定が開きます）</div>
+<div id="panel"><div id="inner">
+  <button id="close">完了</button>
+  <h2 style="margin-top:12px">文字のフォント</h2><div id="fonts"></div>
+  <h2>文字の色</h2><div id="colors"></div>
+  <h2>天気の地域</h2>
+  <select id="area"></select><button id="here">現在地を使う</button><div id="geo"></div>
+  <h2>表示</h2>
+  <button id="h24">24時間表示</button><button id="h12">12時間表示</button><button id="dim">夜（22時〜6時）は暗くする</button>
+  <h2>時報（毎時ちょうど）</h2>
+  <button id="chime">小さな音（夜22時〜6時は鳴りません）</button><button id="bunny">うさぎが跳ねる</button><button id="try">ためす</button>
+  <div id="credit">天気データ：<a href="https://open-meteo.com/" target="_blank">Open-Meteo.com</a></div>
+</div></div>
+<script>
+/* 古い iPad の Safari でも動くよう、あえて昔ながらの書き方にしています */
+(function(){
+function $(id){return document.getElementById(id);}
+var JP=',"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif';
+var MIN=',"Hiragino Mincho ProN","Noto Serif CJK JP",serif';
+var FONTS=[
+ {id:'std',n:'標準',f:'"Helvetica Neue",Helvetica,Arial'+JP,w:500},
+ {id:'thin',n:'細字',f:'"Helvetica Neue",Helvetica,Arial'+JP,w:200},
+ {id:'seg',n:'デジタル',f:'"Helvetica Neue",Helvetica,Arial'+JP,w:500,seg:1},
+ {id:'round',n:'丸文字',f:'"Arial Rounded MT Bold","Helvetica Neue"'+JP,w:400},
+ {id:'din',n:'標識風',f:'"DIN Alternate","Helvetica Neue"'+JP,w:700},
+ {id:'cond',n:'縦長',f:'"DIN Condensed","Helvetica Neue"'+JP,w:700},
+ {id:'futura',n:'モダン',f:'Futura,"Avenir Next"'+JP,w:500},
+ {id:'didot',n:'クラシック',f:'Didot,"Times New Roman"'+MIN,w:400},
+ {id:'mincho',n:'明朝',f:MIN.slice(1),w:600},
+ {id:'type',n:'タイプライター',f:'"American Typewriter",Courier'+JP,w:400}
+];
+var COLORS=[['白','#ffffff'],['電球色','#ffd9a0'],['黄','#ffe14d'],['オレンジ','#ff9a3c'],['赤','#ff5a4d'],
+ ['ピンク','#ff9ecb'],['紫','#c3a2ff'],['青','#6db3ff'],['水色','#6fe8f5'],['緑','#5fe08a']];
+var AREAS=[['札幌',43.06,141.35],['仙台',38.27,140.87],['新潟',37.90,139.02],['東京',35.69,139.69],['横浜',35.44,139.64],
+ ['金沢',36.56,136.66],['名古屋',35.18,136.91],['大阪',34.69,135.50],['広島',34.39,132.46],['高松',34.34,134.05],
+ ['福岡',33.59,130.40],['那覇',26.21,127.68]];
+
+function load(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+var S={font:'std',color:'#ffffff',area:['東京',35.69,139.69],h24:true,dim:true,chime:true,bunny:true};
+var old=load('clock.settings'),k;
+if(old){for(k in S){if(old[k]!==undefined&&old[k]!==null)S[k]=old[k];}}
+function font(){for(var i=0;i<FONTS.length;i++)if(FONTS[i].id===S.font)return FONTS[i];return FONTS[0];}
+function two(n){return (n<10?'0':'')+n;}
+function ymd(d){return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate());}
+
+/* ---- 時刻 ---- */
+var SEG={a:'14,4 50,4 43,13 21,13',b:'53,7 53,48 48,51 44,46 44,16',c:'53,54 53,95 44,86 44,56 48,52',
+ d:'14,98 50,98 43,89 21,89',e:'11,54 11,95 20,86 20,56 16,52',f:'11,7 11,48 16,51 20,46 20,16',g:'18,51 22,46.5 42,46.5 46,51 42,55.5 22,55.5'};
+var ON=['abcdef','bc','abged','abgcd','fgbc','afgcd','afgedc','abc','abcdefg','abcdfg'];
+function segDigit(ch,h){
+ var s='<svg viewBox="0 0 64 102" width="'+(h*64/102)+'" height="'+h+'" style="display:block">',p;
+ for(p in SEG){
+  s+='<polygon points="'+SEG[p]+'" fill="'+S.color+'" opacity="'+(ch!==' '&&ON[+ch].indexOf(p)>=0?1:0.09)+'"/>';
+ }
+ return s+'</svg>';
+}
+var cells=[],shown=[],size=100,W=0,H=0;
+function build(){
+ var t=$('time'),i,c;t.innerHTML='';cells=[];shown=[];
+ for(i=0;i<7;i++){c=document.createElement('span');c.className='c';t.appendChild(c);cells.push(c);}
+}
+var ctx=document.createElement('canvas').getContext('2d');
+function digitWidth(f){
+ var m=0,i;ctx.font=f.w+' 100px '+f.f;
+ for(i=0;i<10;i++)m=Math.max(m,ctx.measureText(''+i).width);
+ return m/100*1.02;
+}
+function layout(){
+ W=window.innerWidth;H=window.innerHeight;
+ var f=font(),dw=f.seg?0.46:digitWidth(f),colon=f.seg?0.2:0.3,small=0.32,gap=0.07;
+ var total=dw*4+colon+gap+dw*2*small;
+ size=Math.floor(Math.min(W*0.9/total,H*0.64));
+ var wS=Math.min(H*0.095,W*0.056),dS=Math.min(H*0.125,W*0.082);
+ var vis=size*0.74,space=(H-wS*1.5-vis-dS)/4,y=space,i,c;
+ $('weather').style.fontSize=wS+'px';$('weather').style.top=y+'px';
+ $('weather').style.lineHeight='1.5';
+ $('weather').style.height=wS*1.5+'px';
+ y+=wS*1.5+space;
+ var t=$('time');t.style.fontFamily=f.f;t.style.fontWeight=f.w;t.style.color=S.color;
+ t.style.fontSize=size+'px';t.style.height=size+'px';
+ t.style.top=(y-(f.seg?0:size*0.13))+'px';
+ y+=vis+space;
+ var d=$('date');d.style.fontFamily=f.f;d.style.fontWeight=f.w<400?300:f.w;d.style.color=S.color;d.style.fontSize=dS+'px';d.style.top=y+'px';
+ for(i=0;i<7;i++){
+  c=cells[i];
+  var sm=i>4,s=sm?size*small:size;
+  c.style.fontSize=s+'px';
+  c.style.width=(i===2?colon*size:dw*s)+'px';
+  c.style.marginLeft=i===5?gap*size+'px':'0';
+  c.style.verticalAlign=f.seg?'top':'baseline';
+  c.style.marginTop=f.seg&&sm?(size-s)*0.74*98/102+'px':'0';
+ }
+ shown=[];fitWeather();
+}
+function drawTime(){
+ var n=new Date(),h=n.getHours(),f=font(),i,v,c,hs;
+ if(!S.h24)h=h%12||12;
+ hs=S.h24?two(h):(h<10?' '+h:''+h);
+ v=hs+':'+two(n.getMinutes())+two(n.getSeconds());
+ for(i=0;i<7;i++){
+  c=v.charAt(i);if(shown[i]===c)continue;shown[i]=c;
+  if(f.seg){
+   var hh=(i>4?size*0.32:size)*0.74;
+   cells[i].innerHTML=i===2?'<svg viewBox="0 0 28 102" height="'+hh+'" width="'+hh*28/102+'" style="display:block"><circle cx="14" cy="34" r="6" fill="'+S.color+'"/><circle cx="14" cy="68" r="6" fill="'+S.color+'"/></svg>':segDigit(c,hh);
+  }else {cells[i].innerHTML=c;if(i===0)cells[0].style.width=c===' '?'0':cells[1].style.width;}
+ }
+ return n;
+}
+/* ---- 日付 ---- */
+var lastDay='',lastMin=-1;
+function drawDate(n){
+ var g=n.getDay(),col=g===0?'#ff7566':g===6?'#74b8ff':'';
+ var ap=S.h24?'':(n.getHours()<12?'午前　':'午後　');
+ $('date').innerHTML=ap+(n.getMonth()+1)+'月'+n.getDate()+'日<span class="wd"'+(col?' style="color:'+col+'"':'')+'>'+'日月火水木金土'.charAt(g)+'曜日</span>';
+}
+/* ---- 天気 ---- */
+var SUN='<circle cx="CX" cy="CY" r="9" fill="#ffc83d"/><g stroke="#ffc83d" stroke-width="3" stroke-linecap="round">RAYS</g>';
+function sun(x,y){
+ var r='',i,a;for(i=0;i<8;i++){a=i*Math.PI/4;r+='<line x1="'+(x+13*Math.cos(a))+'" y1="'+(y+13*Math.sin(a))+'" x2="'+(x+18*Math.cos(a))+'" y2="'+(y+18*Math.sin(a))+'"/>';}
+ return SUN.replace('CX',x).replace('CY',y).replace('RAYS',r);
+}
+function cloud(y,c){return '<g fill="'+c+'"><circle cx="21" cy="'+(y+4)+'" r="9"/><circle cx="33" cy="'+(y-2)+'" r="12"/><circle cx="45" cy="'+(y+5)+'" r="8"/><rect x="21" y="'+(y+3)+'" width="24" height="10"/></g>';}
+function lines(c,l){var s='',i;for(i=0;i<3;i++)s+='<line x1="'+(24+i*10)+'" y1="44" x2="'+(24+i*10-l/2)+'" y2="'+(44+l)+'" stroke="'+c+'" stroke-width="3.5" stroke-linecap="round"/>';return s;}
+function icon(t){
+ var b;
+ if(t==='sun')b=sun(32,32);
+ else if(t==='part')b=sun(43,22)+cloud(38,'#e4e8ee');
+ else if(t==='rain')b=cloud(26,'#b9c2ce')+lines('#5aa9ff',11);
+ else if(t==='snow')b=cloud(26,'#dfe5ec')+'<g fill="#fff"><circle cx="22" cy="48" r="3"/><circle cx="33" cy="54" r="3"/><circle cx="44" cy="48" r="3"/></g>';
+ else if(t==='thunder')b=cloud(26,'#9aa4b2')+'<polygon points="35,38 24,51 32,51 28,62 42,47 34,47" fill="#ffd23d"/>';
+ else if(t==='fog')b=cloud(24,'#b9c2ce')+'<g stroke="#b9c2ce" stroke-width="3" stroke-linecap="round"><line x1="14" y1="46" x2="50" y2="46"/><line x1="20" y1="54" x2="44" y2="54"/></g>';
+ else b=cloud(32,'#c3cad4');
+ return '<svg viewBox="0 0 64 64">'+b+'</svg>';
+}
+function kind(c){
+ if(c===0)return['快晴','sun'];if(c===1)return['晴れ','sun'];if(c===2)return['晴れ時々くもり','part'];if(c===3)return['くもり','cloud'];
+ if(c===45||c===48)return['霧','fog'];if(c>=51&&c<=57)return['小雨','rain'];
+ if(c===61||c===80)return['弱い雨','rain'];if(c===65||c===82)return['強い雨','rain'];if(c>=63&&c<=67||c===81)return['雨','rain'];
+ if(c===75||c===86)return['大雪','snow'];if(c>=71&&c<=77||c===85)return['雪','snow'];
+ if(c>=95)return['雷雨','thunder'];return['くもり','cloud'];
+}
+function areaKey(){return S.area.join(',');}
+function drawWeather(failed){
+ var w=load('clock.weather')||mem,e=$('weather');
+ if(w&&w.day===ymd(new Date())&&w.area===areaKey()){
+  var q=kind(w.code);
+  e.innerHTML='<span class="area">'+S.area[0]+'</span>'+icon(q[1])+'<span>'+q[0]+'</span>'+
+   '<span class="lab">最高</span><span class="hi">'+w.max+'℃</span><span class="lab">最低</span><span class="lo">'+w.min+'℃</span>';
+ }else e.innerHTML='<span class="msg">'+(failed?'天気を取得できません（自動で再試行します）':'天気を読み込み中…')+'</span>';
+ fitWeather();
+}
+/* 長い天気名でも横幅に収める */
+function fitWeather(){
+ var e=$('weather'),i,a=1e9,b=0,q,base=Math.min(H*0.095,W*0.056);
+ e.style.fontSize=base+'px';
+ for(i=0;i<e.children.length;i++){q=e.children[i].getBoundingClientRect();a=Math.min(a,q.left);b=Math.max(b,q.right);}
+ if(b-a>W*0.88)e.style.fontSize=base*W*0.88/(b-a)+'px';
+}
+var mem=null,timer=null;
+function getWeather(){
+ clearTimeout(timer);
+ var key=areaKey(),x=new XMLHttpRequest(),done=false;
+ function end(ok){if(done)return;done=true;if(key!==areaKey())return;drawWeather(!ok);clearTimeout(timer);timer=setTimeout(getWeather,(ok?30:3)*60000);}
+ try{
+  x.open('GET','https://api.open-meteo.com/v1/forecast?latitude='+S.area[1]+'&longitude='+S.area[2]+
+   '&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Asia%2FTokyo&forecast_days=1',true);
+  x.timeout=20000;
+  x.onload=function(){
+   try{
+    var d=JSON.parse(x.responseText).daily;
+    if(typeof d.temperature_2m_max[0]!=='number'||typeof d.temperature_2m_min[0]!=='number')throw 0;
+    mem={area:key,day:d.time[0],code:d.weather_code[0],max:Math.round(d.temperature_2m_max[0]),min:Math.round(d.temperature_2m_min[0])};
+    save('clock.weather',mem);end(true);
+   }catch(e){end(false);}
+  };
+  x.onerror=x.ontimeout=function(){end(false);};
+  x.send();
+ }catch(e){end(false);}
+}
+/* ---- 時報の音（iPad の決まりで、開いてから一度タップすると鳴るようになる） ---- */
+var ac=null;
+function unlock(){
+ try{
+  var A=window.AudioContext||window.webkitAudioContext;if(!A)return;
+  if(!ac)ac=new A();
+  if(ac.state!=='running'&&ac.resume)ac.resume();
+  var b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start(0);
+ }catch(e){}
+}
+function note(f,at,vol,len){
+ var o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;
+ o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);
+ g.gain.linearRampToValueAtTime(vol,t+0.015);g.gain.exponentialRampToValueAtTime(0.0001,t+len);
+ o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+len+0.05);
+}
+function chime(){
+ if(!ac)return;
+ try{note(1046.5,0.05,0.12,1.4);note(2093,0.05,0.03,0.8);note(784,0.65,0.12,2);note(1568,0.65,0.03,1);}catch(e){}
+}
+/* ---- うさぎ ---- */
+var K=' stroke="#1a1a1a" stroke-width="2.5" stroke-linejoin="round"';
+$('rabbit').innerHTML='<svg viewBox="0 0 120 110"><g id="rb">'+
+ '<g id="ear2"><ellipse cx="74" cy="20" rx="6.5" ry="20" transform="rotate(-24 78 38)" fill="#e9d8cc"'+K+'/></g>'+
+ '<circle cx="13" cy="68" r="8.5" fill="#fff"'+K+'/>'+
+ '<g id="leg1"><path d="M66 82 L74 100 Q82 104 84 99 L77 78 Z" fill="#e9d8cc"'+K+'/></g>'+
+ '<path d="M14 82 C10 54 38 44 62 50 C76 53 84 64 80 78 C76 92 60 94 40 94 C24 94 16 92 14 82 Z" fill="#fff6ee"'+K+'/>'+
+ '<g id="leg2"><path d="M20 82 C18 66 44 62 50 78 C52 88 44 94 52 97 C60 99 58 104 50 104 L28 104 C20 104 20 94 20 82 Z" fill="#fff6ee"'+K+'/></g>'+
+ '<g id="ear1"><ellipse cx="82" cy="18" rx="7.5" ry="21" transform="rotate(-10 84 38)" fill="#fff6ee"'+K+'/><ellipse cx="82" cy="19" rx="3.2" ry="14" transform="rotate(-10 84 38)" fill="#ffb3bd"/></g>'+
+ '<path d="M68 50 C68 36 80 30 92 34 C102 38 108 47 107 54 C105 64 94 68 84 66 C74 65 68 60 68 50 Z" fill="#fff6ee"'+K+'/>'+
+ '<circle cx="93" cy="47" r="3.6" fill="#1a1a1a"/><circle cx="94.2" cy="45.8" r="1.2" fill="#fff"/>'+
+ '<circle cx="87" cy="57" r="4.5" fill="#ffc2c8"/><ellipse cx="106" cy="52" rx="2.8" ry="2.2" fill="#ff8d9b"/>'+
+ '</g></svg>';
+var running=false;
+function hop(){
+ if(running)return;running=true;
+ var r=$('rabbit'),w=Math.min(W*0.2,H*0.3),h=w*110/120,hops=7,T=9100,t0=null;
+ var base=H*0.76-h,high=H*0.3,raf=window.requestAnimationFrame||window.webkitRequestAnimationFrame||function(f){setTimeout(function(){f(new Date().getTime());},33);};
+ r.style.width=w+'px';r.style.height=h+'px';r.style.opacity=stage.style.opacity||1;r.style.display='block';
+ function step(t){
+  if(t0===null)t0=t;
+  var p=(t-t0)/T;
+  if(p>=1){r.style.display='none';running=false;return;}
+  var u=p*hops,i=Math.floor(u),q=u-i,air=q<0.24?0:(q-0.24)/0.76; /* しゃがむ → 跳ぶ */
+  var x=-w+(W+w)*(i+air)/hops,y=base-high*4*air*(1-air);
+  var sq=q<0.24?1-0.16*Math.sin(Math.PI*q/0.24):1.03,tilt=air?-20+40*air:0,st=Math.sin(Math.PI*air);
+  var m='translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0)';
+  r.style.webkitTransform=m;r.style.transform=m;
+  $('rb').setAttribute('transform','translate(60 104) rotate('+tilt.toFixed(1)+') scale('+(2-sq).toFixed(3)+' '+sq.toFixed(3)+') translate(-60 -104)');
+  $('leg1').setAttribute('transform','rotate('+(-45*st).toFixed(1)+' 71 80)');
+  $('leg2').setAttribute('transform','rotate('+(38*st).toFixed(1)+' 36 82)');
+  $('ear1').setAttribute('transform','rotate('+(-28*st).toFixed(1)+' 84 40)');
+  $('ear2').setAttribute('transform','rotate('+(-28*st).toFixed(1)+' 80 40)');
+  raf(step);
+ }
+ raf(step);
+}
+function jihou(n){var h=n.getHours();if(S.chime&&h>=6&&h<22)chime();if(S.bunny)hop();}
+var lastHour=new Date().getHours();
+/* ---- 毎秒の更新 ---- */
+var stage=$('stage');
+function dimNow(n){var h=n.getHours();stage.style.opacity=S.dim&&(h>=22||h<6)?0.35:1;}
+function tick(){
+ var n=drawTime(),m=n.getHours()*60+n.getMinutes();
+ if(n.getHours()!==lastHour){lastHour=n.getHours();if(n.getMinutes()===0&&n.getSeconds()<10)jihou(n);}
+ if(m!==lastMin){
+  lastMin=m;drawDate(n);dimNow(n);
+  /* 焼き付き防止：1分ごとに少しずらす */
+  var tr='translate('+Math.round(Math.sin(m*0.7)*8)+'px,'+Math.round(Math.cos(m*0.45)*8)+'px)';
+  stage.style.webkitTransform=tr;stage.style.transform=tr;
+  if(ymd(n)!==lastDay){lastDay=ymd(n);drawWeather();getWeather();}
+ }
+}
+function loop(){tick();setTimeout(loop,1000-new Date().getTime()%1000+5);}
+function refresh(){layout();lastMin=-1;tick();save('clock.settings',S);marks();}
+/* ---- 設定画面 ---- */
+function button(parent,html,fn){var b=document.createElement('button');b.innerHTML=html;b.onclick=fn;parent.appendChild(b);return b;}
+var fb=[],cb=[];
+function on(b,v){b.className=v?'on':'';}
+function marks(){
+ var i;for(i=0;i<fb.length;i++)on(fb[i],FONTS[i].id===S.font);
+ for(i=0;i<cb.length;i++)on(cb[i],COLORS[i][1]===S.color);
+ on($('h24'),S.h24);on($('h12'),!S.h24);on($('dim'),S.dim);on($('chime'),S.chime);on($('bunny'),S.bunny);
+ var v='here';for(i=0;i<AREAS.length;i++)if(AREAS[i][0]===S.area[0])v=''+i;
+ $('area').value=v;
+}
+function setArea(a){S.area=a;refresh();drawWeather();getWeather();}
+(function(){
+ var i,o;
+ for(i=0;i<FONTS.length;i++)(function(f){
+  var b=button($('fonts'),(f.seg?'<b></b>':'<b>12:34</b>')+'<small>'+f.n+'</small>',function(){S.font=f.id;refresh();});
+  var s=b.firstChild;s.style.fontFamily=f.f;s.style.fontWeight=f.w;
+  if(f.seg){var z='',q='1234',j,c0=S.color;S.color='#ffffff';for(j=0;j<4;j++)z+=segDigit(q.charAt(j),28).replace('display:block','margin:4px 1px 0');S.color=c0;s.innerHTML=z;}
+  fb.push(b);
+ })(FONTS[i]);
+ for(i=0;i<COLORS.length;i++)(function(c){
+  var b=button($('colors'),'',function(){S.color=c[1];refresh();});
+  b.style.backgroundColor=c[1];b.setAttribute('aria-label',c[0]);cb.push(b);
+ })(COLORS[i]);
+ for(i=0;i<AREAS.length;i++){o=document.createElement('option');o.value=''+i;o.text=AREAS[i][0];$('area').appendChild(o);}
+ o=document.createElement('option');o.value='here';o.text='現在地';o.disabled=true;$('area').appendChild(o);
+ $('area').onchange=function(){$('geo').innerHTML='';if(this.value!=='here')setArea(AREAS[+this.value]);};
+ $('here').onclick=function(){
+  if(!navigator.geolocation){$('geo').innerHTML='この iPad では現在地を使えません';return;}
+  $('geo').innerHTML='現在地を確認中…';
+  navigator.geolocation.getCurrentPosition(function(p){
+   $('geo').innerHTML='現在地に設定しました';
+   setArea(['現在地',Math.round(p.coords.latitude*100)/100,Math.round(p.coords.longitude*100)/100]);
+  },function(){$('geo').innerHTML='現在地を取得できませんでした。一覧から選んでください';},{timeout:20000});
+ };
+ $('h24').onclick=function(){S.h24=true;refresh();};
+ $('h12').onclick=function(){S.h24=false;refresh();};
+ $('dim').onclick=function(){S.dim=!S.dim;refresh();};
+ $('chime').onclick=function(){S.chime=!S.chime;refresh();};
+ $('bunny').onclick=function(){S.bunny=!S.bunny;refresh();};
+ $('try').onclick=function(){unlock();$('panel').style.display='none';if(S.chime)chime();if(S.bunny)hop();};
+ $('close').onclick=function(){$('panel').style.display='none';};
+ stage.onclick=function(){unlock();$('hint').style.display='none';$('panel').style.display='block';awake();};
+})();
+/* 対応している新しい機種では画面を消さない */
+function awake(){try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(){},function(){});}catch(e){}}
+document.addEventListener('visibilitychange',function(){if(!document.hidden){awake();lastMin=-1;tick();getWeather();}});
+window.addEventListener('resize',function(){layout();tick();});
+window.addEventListener('orientationchange',function(){setTimeout(function(){layout();tick();},400);});
+build();refresh();awake();loop();
+setTimeout(function(){$('hint').style.display='none';},8000);
+})();
+</script>
+</body>
+</html>
