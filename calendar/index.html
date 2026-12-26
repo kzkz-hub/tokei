@@ -12,8 +12,9 @@
 <link rel="icon" href="icon.png">
 <meta name="format-detection" content="telephone=no,date=no">
 <style>
+@font-face{font-family:ClockHeavy;font-weight:900;src:url(../heavy.woff) format("woff")}
 html,body{margin:0;padding:0;height:100%;background:#000;overflow:hidden}
-body{font-family:-apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif;color:#fff;font-weight:900;
+body{font-family:ClockHeavy,-apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif;color:#fff;font-weight:900;
  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 #stage{position:absolute;top:0;left:0;width:100%;height:100%}
 #stage div{position:absolute;white-space:nowrap;line-height:1}
@@ -23,7 +24,7 @@ body{font-family:-apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif;color
 .dow{text-align:center;letter-spacing:-.01em}
 .t{color:#000;overflow:hidden}
 .t b{position:absolute;width:100%;text-align:center;font-weight:inherit;letter-spacing:-.05em;line-height:1}
-.t i{position:absolute;left:0;width:100%;text-align:center;font-style:normal;font-weight:700;line-height:1}
+.t i{font-family:-apple-system,"Helvetica Neue",sans-serif;position:absolute;left:0;width:100%;text-align:center;font-style:normal;font-weight:700;line-height:1}
 #rabbit{display:none;position:absolute;top:0;left:0;pointer-events:none}
 #rabbit svg{display:block;width:100%;height:100%;overflow:visible}
 #safe{position:absolute;top:0;left:0;width:1px;height:0;height:env(safe-area-inset-top);visibility:hidden}
@@ -41,10 +42,6 @@ var DAY=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
 /* 色＝曜日。平日は橙から緑へ、土曜は青、日曜は赤。祝日は日曜と同じ赤 */
 var COL=['#ff4a4a','#ff9d1f','#ffcb1a','#c3d62e','#5fcb55','#17b890','#3f7bff'];
 var stage=$('stage'),W=0,H=0,off=0,back=null,G=null;
-var OLD=(function(){var m=/(?:iPad|iPhone|iPod).*? OS (\d+)_/.exec(navigator.userAgent);return !!m&&+m[1]<=9;})();
-if(OLD){(function(){var e=document.createElement('style');
- e.appendChild(document.createTextNode('@font-face{font-family:ClockHeavy;font-weight:900;src:url(../heavy.woff) format("woff")}body{font-family:ClockHeavy,-apple-system,"Helvetica Neue",sans-serif}.t i{font-family:-apple-system,"Helvetica Neue",sans-serif}'));
- document.getElementsByTagName('head')[0].appendChild(e);})();}
 
 /* ---- 日本の祝日（現在の法律による計算。年が変わっても自動で出る） ---- */
 var HC={};
@@ -80,6 +77,7 @@ function holiday(d){return holidays(d.getFullYear())[(d.getMonth()+1)*100+d.getD
 
 
 
+
 /* ---- 配置 ---- */
 function shade(c,k){var o='rgb(',i;for(i=1;i<7;i+=2)o+=(i>1?',':'')+Math.round(parseInt(c.substr(i,2),16)*k);return o+')';}
 function fit(e,w,f){e.style.width='auto';e.style.fontSize=f+'px';var q=e.offsetWidth;if(q>w){e.style.fontSize=f*w/q+'px';}}
@@ -107,11 +105,11 @@ function draw(){
   var on=!off&&i===g;
   h+='<div class="dow" style="left:'+cx(i).toFixed(1)+'px;top:'+(hy-hf*0.2)+'px;width:'+tw.toFixed(1)+'px;height:'+hf*1.4+'px;line-height:'+hf*1.4+'px;font-size:'+hf+'px;'+(on?'background:#fff;color:#000;'+(lead+n.getDate()<=7?'text-align:left;text-indent:'+tw*0.07+'px':''):'color:'+COL[i])+'">'+DAY[i].slice(0,3)+'</div>';
  }
- /* 数字はマスの幅いっぱい。高さが余る分は、縦に少し伸ばす */
- var nf=Math.min(tw*0.92/wide,th*0.8/0.72),k=Math.min(1.5,th*0.79/(nf*0.72)),cap=nf*0.72*k,ny=Math.max(th*0.055,(th*0.9-cap)/2),sm=Math.min(tw*0.071,th*0.11);
+ /* 数字はマスの幅いっぱい。形はゆがめない */
+ var nf=Math.min(tw*0.9/wide,th*0.8/0.728),cap=nf*0.728,ny=Math.max(th*0.055,(th*0.9-cap)/2),sm=Math.min(tw*0.071,th*0.11);
  for(i=1;i<=len;i++){
   var w=(lead+i)%7,r=Math.floor((lead+i-1)/7),na=holiday(new Date(y,m,i)),td=!off&&i===n.getDate(),past=off<0||(!off&&i<n.getDate());
-  h+='<div class="t" style="left:'+cx(w).toFixed(1)+'px;top:'+(gy+r*(th+ln)).toFixed(1)+'px;width:'+tw.toFixed(1)+'px;height:'+th.toFixed(1)+'px;background:'+(td?'#fff':past?shade(na?COL[0]:COL[w],0.24):na?COL[0]:COL[w])+';'+(past?'color:'+shade(na?COL[0]:COL[w],0.78):'')+'"><b style="left:'+(-nf*0.018).toFixed(1)+'px;top:'+(ny+cap-blk*nf).toFixed(1)+'px;font-size:'+nf.toFixed(1)+'px;-webkit-transform-origin:50% '+blk*100+'%;transform-origin:50% '+blk*100+'%;-webkit-transform:scaleY('+k.toFixed(3)+');transform:scaleY('+k.toFixed(3)+')">'+i+'</b>'+
+  h+='<div class="t" style="left:'+cx(w).toFixed(1)+'px;top:'+(gy+r*(th+ln)).toFixed(1)+'px;width:'+tw.toFixed(1)+'px;height:'+th.toFixed(1)+'px;background:'+(td?'#fff':past?shade(na?COL[0]:COL[w],0.24):na?COL[0]:COL[w])+';'+(past?'color:'+shade(na?COL[0]:COL[w],0.78):'')+'"><b style="left:'+(-nf*0.018).toFixed(1)+'px;top:'+(ny+cap-blk*nf).toFixed(1)+'px;font-size:'+nf.toFixed(1)+'px">'+i+'</b>'+
    (na&&tw>80?'<i style="bottom:'+(th*0.035).toFixed(1)+'px;font-size:'+sm.toFixed(1)+'px;'+(td?'color:#d62b2b':'')+'">'+na+'</i>':'')+'</div>';
   if(td)G={x:cx(w),y:gy+r*(th+ln),tw:tw,th:th};
  }
@@ -243,7 +241,8 @@ document.addEventListener('click',awake,false);
 window.addEventListener('resize',function(){busy=false;draw();});
 window.addEventListener('orientationchange',function(){setTimeout(draw,400);});
 draw();awake();loop();
-if(OLD){var q=[150,600,1500,4000],z;for(z=0;z<q.length;z++)setTimeout(draw,q[z]);}
+/* 書体が届いたら並べ直す */
+{var q=[150,600,1500,4000,10000],z;for(z=0;z<q.length;z++)setTimeout(draw,q[z]);}
 window.__hol=holidays;
 })();
 </script>
