@@ -25,13 +25,19 @@ body{font-family:ClockHeavy,-apple-system,"Helvetica Neue",Helvetica,Arial,sans-
 .t{color:#000;overflow:hidden}
 .t b{position:absolute;width:100%;text-align:center;font-weight:inherit;letter-spacing:-.05em;line-height:1}
 .t i{font-family:-apple-system,"Helvetica Neue",sans-serif;position:absolute;left:0;width:100%;text-align:center;font-style:normal;font-weight:700;line-height:1}
+#time{display:none;-webkit-isolation:isolate;isolation:isolate}
+#time span{position:absolute;top:0;line-height:1;mix-blend-mode:screen}
+#time .g{mix-blend-mode:screen;-webkit-transform-origin:50% 50%;transform-origin:50% 50%}
+#time .g b{position:absolute;left:0;width:100%;text-align:center;line-height:1;font-weight:inherit}
+#time .roll{overflow:hidden;-webkit-mask-image:-webkit-linear-gradient(top,transparent 0,#000 8%,#000 92%,transparent 100%);-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 8%,#000 92%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 8%,#000 92%,transparent 100%)}
+#time #sec{mix-blend-mode:normal;color:#fff}
 #rabbit{display:none;position:absolute;top:0;left:0;pointer-events:none}
 #rabbit svg{display:block;width:100%;height:100%;overflow:visible}
 #safe{position:absolute;top:0;left:0;width:1px;height:0;height:env(safe-area-inset-top);visibility:hidden}
 </style>
 </head>
 <body>
-<div id="stage"><div id="month"></div><div id="grid"></div><div id="rabbit"></div></div>
+<div id="stage"><div id="month"></div><div id="grid"></div><div id="time"></div><div id="rabbit"></div></div>
 <div id="safe"></div><div id="probe"></div>
 <script>
 /* 古い iPad の Safari でも動くよう、あえて昔ながらの書き方にしています */
@@ -93,12 +99,15 @@ function draw(){
  measure();
  W=window.innerWidth;H=window.innerHeight;
  var n=new Date(),first=new Date(n.getFullYear(),n.getMonth()+off,1),y=first.getFullYear(),m=first.getMonth(),lead=(first.getDay()+6)%7,len=new Date(y,m+1,0).getDate(),rows=Math.ceil((lead+len)/7);
- var P=H>W,top=P?Math.max(H*0.02,$('safe').offsetHeight+18):H*0.028,x0=W*0.02,tf=P?W*0.098:Math.min(H*0.078,W*0.06),hf=P?W*0.05:Math.min(H*0.05,W*0.038);
+ var P=H>W,top=P?Math.max(H*0.02,$('safe').offsetHeight+28):H*0.028,x0=W*0.02,tf=P?W*0.098:Math.min(H*0.078,W*0.06),hf=P?W*0.05:Math.min(H*0.05,W*0.038);
  var hol=holiday(n),g=n.getDay(),i,h='';
  /* 上：月と年 */
  var a=$('month');
  a.innerHTML=MON[m]+' <span>'+y+'</span>';a.style.left=x0+'px';a.style.top=top+'px';fit(a,W-x0*2,tf);
- var hy=top+tf*1.24,gy=hy+hf*1.3,sp=W*0.014,ln=Math.max(2,W*0.0022),tw=(W-sp-ln*5)/7,th=((P?Math.min(H*0.97,gy+tw*1.55*rows):H)-gy-ln*(rows-1))/rows;
+ var hy=top+tf*1.24,gy=hy+hf*1.3,sp=W*0.014,ln=Math.max(2,W*0.0022),tw=(W-sp-ln*5)/7,th;
+ /* 縦のときは、下に時計の場所をとる */
+ if(P)clockSize();
+ th=((P?Math.min(H*0.97-ck.vis-W*0.1,gy+tw*1.55*rows):H)-gy-ln*(rows-1))/rows;
  /* 月曜始まり。土日は少し離して右にまとめる */
  function cx(w){var c=(w+6)%7;return c*(tw+ln)+(c>4?sp-ln:0);}
  for(i=0;i<7;i++){
@@ -115,6 +124,79 @@ function draw(){
  }
  $('grid').innerHTML=h;
  seat();
+ clockAt(P,gy+rows*(th+ln),H*0.97);
+}
+/* ---- 縦画面だけの時計（壁の時計と同じ、色の重なる数字） ---- */
+var CC=['#ff4d4d','#ffc400','#19c37d','#3f7bff'],SS=0.15,SG=0.025,OV=0.13,FLIP=3000;
+var ck={on:false,size:0,vis:0,wd:[],mw:0},shown='',secShown='',geo=null,flipId=0;
+function two(n){return (n<10?'0':'')+n;}
+function hm(d){return two(d.getHours())+two(d.getMinutes());}
+function emOf(v){var i,e=SG+ck.mw*SS*2-OV*3;for(i=0;i<4;i++)e+=ck.wd[+v.charAt(i)];return e;}
+function clockSize(){
+ var p=$('probe'),i;p.style.letterSpacing='0';ck.mw=0;
+ for(i=0;i<10;i++){p.innerHTML=i;ck.wd[i]=p.getBoundingClientRect().width/200;ck.mw=Math.max(ck.mw,ck.wd[i]);}
+ p.style.letterSpacing='';
+ /* 場所は、いちばん幅の広い時刻でも足りる高さで決めておく */
+ ck.vis=(W-Math.max(20,W*0.045))/(ck.mw*4+SG+ck.mw*SS*2-OV*3)*0.72*1.08;
+}
+function clockAt(on,top,bottom){
+ ck.on=on;ck.top=top;ck.h=bottom-top;$('time').style.display=on?'block':'none';
+ flipId++;shown='';secShown='';geo=null;if(on)drawTime();
+}
+/* 変わった数字だけがゆっくり下へ降り、上から次の数字が降りてくる */
+function flip(a,b,done,dur){
+ var id=++flipId,box=$('time'),i,list=[],h='',vis=b.size*0.72,hy=blk*b.size-vis/2,ph=vis*1.22,t0=null,late=0;
+ for(i=0;i<4;i++){
+  var q=b.items[i],o=a.items[i],ch=o.c!==q.c,w=Math.max(ck.wd[+q.c],ck.wd[+o.c])*b.size*1.02,tp=(ph/2-hy).toFixed(1);
+  h+='<div class="g'+(ch?' roll':'')+'" style="left:'+(q.x-w/2).toFixed(1)+'px;top:'+(hy-ph/2).toFixed(1)+'px;width:'+w.toFixed(1)+'px;height:'+ph.toFixed(1)+'px;color:'+CC[i]+'">'+
+   (ch?'<b style="top:'+tp+'px">'+o.c+'</b>':'')+'<b style="top:'+tp+'px">'+q.c+'</b></div>';
+  if(ch)late=Math.max(late,(3-i)*0.05);
+  list.push({ch:ch,dx:o.x-q.x,k:a.size/b.size});
+ }
+ var tmp=document.createElement('div');tmp.innerHTML=done;box.innerHTML=h;
+ var g=box.querySelectorAll('.g');box.appendChild(tmp.lastChild);
+ function set(e,m){e.style.webkitTransform=m;e.style.transform=m;}
+ function smooth(x){x=Math.max(0,Math.min(1,x));return x*x*x*(x*(x*6-15)+10);}
+ function place(p){
+  var m=smooth(p),i;
+  for(i=0;i<4;i++){
+   var l=list[i];
+   set(g[i],'translate('+(l.dx*(1-m)).toFixed(2)+'px,0) scale('+(l.k+(1-l.k)*m).toFixed(4)+')');
+   if(l.ch){
+    var y=smooth((p-(3-i)*0.05)/(1-late))*ph;
+    set(g[i].children[0],'translate3d(0,'+y.toFixed(2)+'px,0)');
+    set(g[i].children[1],'translate3d(0,'+(y-ph).toFixed(2)+'px,0)');
+   }
+  }
+ }
+ place(0);
+ raf(function f(t){
+  if(id!==flipId)return;
+  if(t0===null)t0=t;var p=Math.max(0,(t-t0)/dur);
+  if(p>=1){box.innerHTML=done;secShown='';drawTime();return;}
+  place(p);raf(f);
+ });
+}
+function drawTime(){
+ if(!ck.on)return;
+ /* 00秒ちょうどに新しい分へ収まるよう、3秒前から降ろし始める */
+ var n=new Date(),s=two(n.getSeconds()),v=hm(n),rem=60000-n.getSeconds()*1000-n.getMilliseconds(),nx=hm(new Date(n.getTime()+rem+50)),ahead=false,i,html='';
+ if(geo&&rem<=FLIP+60&&(rem>900||shown===nx)){v=nx;ahead=true;}
+ if(v!==shown){
+  shown=v;
+  var em=emOf(v),size=Math.floor(Math.min((W-Math.max(20,W*0.045))/em,ck.h*0.92/0.72)),vis=size*0.72,x=(W-em*size)/2,items=[],was=geo,t=$('time').style,sz=size*SS;
+  t.left='0px';t.width=W+'px';t.height=size+'px';t.fontSize=size+'px';t.top=(ck.top+(ck.h+vis)/2-blk*size).toFixed(1)+'px';
+  for(i=0;i<4;i++){
+   var w=ck.wd[+v.charAt(i)]*size;
+   html+='<span style="left:'+x.toFixed(1)+'px;color:'+CC[i]+'">'+v.charAt(i)+'</span>';
+   items.push({c:v.charAt(i),x:x+w/2});x+=w-(i<3?OV*size:0);
+  }
+  html+='<span id="sec" style="left:'+(x+SG*size).toFixed(1)+'px;top:'+(blk*(size-sz)).toFixed(1)+'px;font-size:'+sz+'px"></span>';
+  geo={size:size,items:items};
+  if(was&&ahead)flip(was,geo,html,rem-20);else{flipId++;$('time').innerHTML=html;}
+  secShown='';
+ }
+ if(s!==secShown&&$('sec')){secShown=s;$('sec').innerHTML=s;}
 }
 /* ---- うさぎは今日のマスに座る ---- */
 /* おうちのうさぎ：灰茶の毛、首のオレンジ、ベージュの胸、白い足先。
@@ -234,7 +316,7 @@ function tick(){
  else twitch();
  lastHour=h;
 }
-function loop(){tick();setTimeout(loop,1000-new Date().getTime()%1000+5);}
+function loop(){drawTime();tick();setTimeout(loop,1000-new Date().getTime()%1000+5);}
 function awake(){try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(){},function(){});}catch(e){}}
 document.addEventListener('visibilitychange',function(){if(!document.hidden){awake();busy=false;lastMin=-1;tick();}});
 document.addEventListener('click',awake,false);
