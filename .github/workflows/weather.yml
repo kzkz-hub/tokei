@@ -1,0 +1,39 @@
+# 古い iPad 用：東京の天気を1時間ごとに weather.json へ保存する
+# やめるとき：GitHub の Actions 画面で「weather」を開き、「…」→ Disable workflow
+name: weather
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/weather.yml"]
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: weather
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Tokyo weather
+        run: |
+          curl -fsS --retry 4 --retry-delay 10 --max-time 30 \
+            "https://api.open-meteo.com/v1/forecast?latitude=35.69&longitude=139.69&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=3" \
+            | jq -e '{daily: .daily} | select(.daily.temperature_2m_max[0] != null)' > /tmp/weather.json
+          mv /tmp/weather.json weather.json
+      - name: Save and publish if changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add weather.json
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update weather"
+          git pull --rebase origin main
+          git push
+          gh api -X POST "repos/${{ github.repository }}/pages/builds"

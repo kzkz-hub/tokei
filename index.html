@@ -303,25 +303,37 @@ function fitWeather(){
  if(sum>room)e.style.fontSize=wS*room/sum+'px';
 }
 var mem=null,timer=null;
+function fetchDaily(url,done){ /* done(取得したデータ または null) */
+ var x=new XMLHttpRequest(),over=false;
+ function end(d){if(over)return;over=true;done(d);}
+ try{
+  x.open('GET',url,true);x.timeout=20000;
+  x.onload=function(){var d=null;try{d=JSON.parse(x.responseText).daily;}catch(e){}end(d||null);};
+  x.onerror=x.ontimeout=function(){end(null);};
+  x.send();
+ }catch(e){end(null);}
+}
+function useDaily(d,key){ /* 今日の分を取り出して保存する */
+ var t=ymd(new Date()),i;
+ if(!d||!d.time)return false;
+ for(i=0;i<d.time.length;i++)if(d.time[i]===t){
+  if(typeof d.temperature_2m_max[i]!=='number'||typeof d.temperature_2m_min[i]!=='number')return false;
+  mem={area:key,day:t,code:d.weather_code[i],max:Math.round(d.temperature_2m_max[i]),min:Math.round(d.temperature_2m_min[i]),pop:d.precipitation_probability_max?d.precipitation_probability_max[i]:null};
+  save('clock.weather',mem);return true;
+ }
+ return false;
+}
 function getWeather(){
  clearTimeout(timer);
- var key=areaKey(),x=new XMLHttpRequest(),done=false;
- function end(ok){if(done)return;done=true;if(key!==areaKey())return;drawWeather(!ok);clearTimeout(timer);timer=setTimeout(getWeather,(ok?30:3)*60000);}
- try{
-  x.open('GET','https://api.open-meteo.com/v1/forecast?latitude='+S.area[1]+'&longitude='+S.area[2]+
-   '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=1',true);
-  x.timeout=20000;
-  x.onload=function(){
-   try{
-    var d=JSON.parse(x.responseText).daily;
-    if(typeof d.temperature_2m_max[0]!=='number'||typeof d.temperature_2m_min[0]!=='number')throw 0;
-    mem={area:key,day:d.time[0],code:d.weather_code[0],max:Math.round(d.temperature_2m_max[0]),min:Math.round(d.temperature_2m_min[0]),pop:d.precipitation_probability_max?d.precipitation_probability_max[0]:null};
-    save('clock.weather',mem);end(true);
-   }catch(e){end(false);}
-  };
-  x.onerror=x.ontimeout=function(){end(false);};
-  x.send();
- }catch(e){end(false);}
+ var key=areaKey();
+ function end(ok){if(key!==areaKey())return;drawWeather(!ok);clearTimeout(timer);timer=setTimeout(getWeather,(ok?30:3)*60000);}
+ fetchDaily('https://api.open-meteo.com/v1/forecast?latitude='+S.area[1]+'&longitude='+S.area[2]+
+  '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=1',function(d){
+  if(useDaily(d,key)){end(true);return;}
+  /* 直接つながらない古い iPad：時計と同じ場所に置いた東京の天気を読む */
+  if(Math.abs(S.area[1]-35.69)>0.3||Math.abs(S.area[2]-139.69)>0.4){end(false);return;}
+  fetchDaily('weather.json?t='+new Date().getTime(),function(f){end(useDaily(f,key));});
+ });
 }
 /* ---- 時報の音（iPad の決まりで、開いてから一度タップすると鳴るようになる） ---- */
 var ac=null;
