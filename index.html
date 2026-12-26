@@ -148,14 +148,11 @@ function inset(){
 function layout(){
  W=window.innerWidth;H=window.innerHeight;M=Math.round(W*(W/H>1.7?0.07:0.032));measure();
  var inner=W-M*2,wS=Math.min(H*0.108,inner*0.079),dS=Math.min(H*0.16,inner*0.1),top=Math.max(H*0.055,14);
- var wH=wS*2.1,dH=dS*1.15,a=top+wH,b=H-top-dH;
+ var wH=wS*2.1,dH=dS*1.15,b=H-top-dH,a;
+ /* 縦画面：iPhone の上端のぼかしにかからないよう、天気の段だけ少し下げる */
+ if(H>W)top=Math.max(top,inset()+20);
+ a=top+wH;
  areaTop=a;areaH=b-a;
- if(H>W){
-  /* 縦画面：iPhone の上端のぼかしを避け、3段を中央にまとめる */
-  var gap=Math.min(H*0.05,W*0.1),mid=W*0.42;
-  top=Math.max(inset()+40,(H-wH-dH-mid-gap*2)/2);
-  areaTop=top+wH+gap*0.45;areaH=mid+gap*1.1;b=areaTop+areaH+gap*0.45;
- }
  put('weather',M,top,inner,wH);$('weather').style.fontSize=wS+'px';
  var t=$('time').style,f=font();t.fontFamily=f.f;t.fontWeight=f.w;
  put('date',M,b,inner,dH);dateSize=dS;
