@@ -25,13 +25,12 @@ body{font-family:ClockHeavy,-apple-system,"Helvetica Neue",Helvetica,Arial,sans-
 .t{color:#000;overflow:hidden}
 .t b{position:absolute;width:100%;text-align:center;font-weight:inherit;letter-spacing:-.05em;line-height:1}
 .t i{font-family:-apple-system,"Helvetica Neue",sans-serif;position:absolute;left:0;width:100%;text-align:center;font-style:normal;font-weight:700;line-height:1}
-#time{display:none}
-#time i{position:absolute;border-radius:50%;background:#fff}
-#time span{position:absolute;top:0;line-height:1}
-#time .g{-webkit-transform-origin:50% 50%;transform-origin:50% 50%}
+#time{display:none;-webkit-isolation:isolate;isolation:isolate}
+#time span{position:absolute;top:0;line-height:1;mix-blend-mode:screen}
+#time .g{mix-blend-mode:screen;-webkit-transform-origin:50% 50%;transform-origin:50% 50%}
 #time .g b{position:absolute;left:0;width:100%;text-align:center;line-height:1;font-weight:inherit}
 #time .roll{overflow:hidden;-webkit-mask-image:-webkit-linear-gradient(top,transparent 0,#000 8%,#000 92%,transparent 100%);-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 8%,#000 92%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 8%,#000 92%,transparent 100%)}
-#time #sec{color:#8c8c8c}
+#time #sec{mix-blend-mode:normal;color:#fff}
 #rabbit{display:none;position:absolute;top:0;left:0;pointer-events:none}
 #rabbit svg{display:block;width:100%;height:100%;overflow:visible}
 #safe{position:absolute;top:0;left:0;width:1px;height:0;height:env(safe-area-inset-top);visibility:hidden}
@@ -127,18 +126,18 @@ function draw(){
  seat();
  clockAt(P,gy+rows*(th+ln),H*0.97);
 }
-/* ---- 縦画面だけの時計（日付と同じ書体、白一色） ---- */
-var SS=0.15,SG=0.03,OV=0.05,GAP=0.24,FLIP=3000;
+/* ---- 縦画面だけの時計（壁の時計と同じ、色の重なる数字） ---- */
+var CC=['#ff4d4d','#ffc400','#19c37d','#3f7bff'],SS=0.15,SG=0.025,OV=0.13,FLIP=3000;
 var ck={on:false,size:0,vis:0,wd:[],mw:0},shown='',secShown='',geo=null,flipId=0;
 function two(n){return (n<10?'0':'')+n;}
 function hm(d){return two(d.getHours())+two(d.getMinutes());}
-function emOf(v){var i,e=SG+ck.mw*SS*2-OV*2+GAP;for(i=0;i<4;i++)e+=ck.wd[+v.charAt(i)];return e;}
+function emOf(v){var i,e=SG+ck.mw*SS*2-OV*3;for(i=0;i<4;i++)e+=ck.wd[+v.charAt(i)];return e;}
 function clockSize(){
  var p=$('probe'),i;p.style.letterSpacing='0';ck.mw=0;
  for(i=0;i<10;i++){p.innerHTML=i;ck.wd[i]=p.getBoundingClientRect().width/200;ck.mw=Math.max(ck.mw,ck.wd[i]);}
  p.style.letterSpacing='';
  /* 場所は、いちばん幅の広い時刻でも足りる高さで決めておく */
- ck.vis=(W-Math.max(20,W*0.045))/(ck.mw*4+SG+ck.mw*SS*2-OV*2+GAP)*0.72*1.08;
+ ck.vis=(W-Math.max(20,W*0.045))/(ck.mw*4+SG+ck.mw*SS*2-OV*3)*0.72*1.08;
 }
 function clockAt(on,top,bottom){
  ck.on=on;ck.top=top;ck.h=bottom-top;$('time').style.display=on?'block':'none';
@@ -149,13 +148,13 @@ function flip(a,b,done,dur){
  var id=++flipId,box=$('time'),i,list=[],h='',vis=b.size*0.72,hy=blk*b.size-vis/2,ph=vis*1.22,t0=null,late=0;
  for(i=0;i<4;i++){
   var q=b.items[i],o=a.items[i],ch=o.c!==q.c,w=Math.max(ck.wd[+q.c],ck.wd[+o.c])*b.size*1.02,tp=(ph/2-hy).toFixed(1);
-  h+='<div class="g'+(ch?' roll':'')+'" style="left:'+(q.x-w/2).toFixed(1)+'px;top:'+(hy-ph/2).toFixed(1)+'px;width:'+w.toFixed(1)+'px;height:'+ph.toFixed(1)+'px">'+
+  h+='<div class="g'+(ch?' roll':'')+'" style="left:'+(q.x-w/2).toFixed(1)+'px;top:'+(hy-ph/2).toFixed(1)+'px;width:'+w.toFixed(1)+'px;height:'+ph.toFixed(1)+'px;color:'+CC[i]+'">'+
    (ch?'<b style="top:'+tp+'px">'+o.c+'</b>':'')+'<b style="top:'+tp+'px">'+q.c+'</b></div>';
   if(ch)late=Math.max(late,(3-i)*0.05);
   list.push({ch:ch,dx:o.x-q.x,k:a.size/b.size});
  }
  var tmp=document.createElement('div');tmp.innerHTML=done;box.innerHTML=h;
- var g=box.querySelectorAll('.g');for(i=tmp.childNodes.length-1;i>=0;i--){var c=tmp.childNodes[i];if(c.id||c.tagName==='I')box.appendChild(c);}
+ var g=box.querySelectorAll('.g');box.appendChild(tmp.lastChild);
  function set(e,m){e.style.webkitTransform=m;e.style.transform=m;}
  function smooth(x){x=Math.max(0,Math.min(1,x));return x*x*x*(x*(x*6-15)+10);}
  function place(p){
@@ -189,9 +188,8 @@ function drawTime(){
   t.left='0px';t.width=W+'px';t.height=size+'px';t.fontSize=size+'px';t.top=(ck.top+(ck.h+vis)/2-blk*size).toFixed(1)+'px';
   for(i=0;i<4;i++){
    var w=ck.wd[+v.charAt(i)]*size;
-   html+='<span style="left:'+x.toFixed(1)+'px">'+v.charAt(i)+'</span>';
-   items.push({c:v.charAt(i),x:x+w/2});x+=w+(i===1?GAP:i<3?-OV:0)*size;
-   if(i===1)for(var j=0,q=size*0.13;j<2;j++)html+='<i style="left:'+(x-GAP*size/2-q/2).toFixed(1)+'px;top:'+(blk*size-vis*(j?0.27:0.73)-q/2).toFixed(1)+'px;width:'+q.toFixed(1)+'px;height:'+q.toFixed(1)+'px"></i>';
+   html+='<span style="left:'+x.toFixed(1)+'px;color:'+CC[i]+'">'+v.charAt(i)+'</span>';
+   items.push({c:v.charAt(i),x:x+w/2});x+=w-(i<3?OV*size:0);
   }
   html+='<span id="sec" style="left:'+(x+SG*size).toFixed(1)+'px;top:'+(blk*(size-sz)).toFixed(1)+'px;font-size:'+sz+'px"></span>';
   geo={size:size,items:items};
