@@ -71,7 +71,7 @@ button.on{border-color:#fff}
 </div>
 <div id="rabbit"></div>
 <div id="probe"></div><div id="safe"></div>
-<div id="hint">Tap once to turn on the hourly chime and open settings</div>
+<div id="hint">Tap once to turn on the hourly chime</div>
 <div id="panel"><div id="inner">
   <button id="close">Done</button>
   <h2 style="margin-top:12px">Font</h2><div id="fonts"></div>
@@ -344,8 +344,22 @@ function getWeather(){
  });
 }
 /* ---- 時報の音（iPad の決まりで、開いてから一度タップすると鳴るようになる） ---- */
-var ac=null;
+var ac=null,snd=null,tapped=false;
+/* 音声ファイルで鳴らす（消音モードや長時間の放置に強い）。だめなら beep() で鳴らす */
+function playFile(){
+ var q;snd.currentTime=0;q=snd.play();
+ if(q&&q['catch'])q['catch'](function(){beep();needTap();});
+}
+function needTap(){tapped=false;if(S.chime)$('hint').style.display='block';}
 function unlock(){
+ tapped=true;$('hint').style.display='none';
+ if(!snd){
+  try{
+   snd=new Audio('chime.mp3');snd.preload='auto';
+   var q=snd.play(); /* 出だしの無音のうちに止めて、後で鳴らせるようにする */
+   if(q&&q.then)q.then(function(){if(!ringing)snd.pause();},function(){});else snd.pause();
+  }catch(e){snd=null;}
+ }
  try{
   var A=window.AudioContext||window.webkitAudioContext;if(!A)return;
   if(!ac)ac=new A();
@@ -359,7 +373,16 @@ function note(f,at,vol,len){
  g.gain.linearRampToValueAtTime(vol,t+0.015);g.gain.exponentialRampToValueAtTime(0.0001,t+len);
  o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+len+0.05);
 }
+var ringing=false;
 function chime(){
+ if(!tapped)return;
+ if(snd){
+  ringing=true;setTimeout(function(){ringing=false;},3500);
+  try{playFile();return;}catch(e){}
+ }
+ beep();
+}
+function beep(){
  if(!ac)return;
  try{if(ac.state!=='running'&&ac.resume)ac.resume();note(1046.5,0.05,0.12,1.4);note(2093,0.05,0.03,0.8);note(784,0.65,0.12,2);note(1568,0.65,0.03,1);}catch(e){}
 }
@@ -505,7 +528,7 @@ function setArea(a){S.area=a;refresh();drawWeather();getWeather();}
  $('h12').onclick=function(){S.h24=false;refresh();};
  $('colon').onclick=function(){S.colon=!S.colon;refresh();};
  $('dim').onclick=function(){S.dim=!S.dim;refresh();};
- $('chime').onclick=function(){S.chime=!S.chime;refresh();};
+ $('chime').onclick=function(){S.chime=!S.chime;refresh();if(!S.chime)$('hint').style.display='none';};
  $('bunny').onclick=function(){S.bunny=!S.bunny;refresh();};
  $('try').onclick=function(){unlock();$('panel').style.display='none';if(S.chime)chime();if(S.bunny)hop();};
  $('close').onclick=function(){$('panel').style.display='none';};
@@ -521,7 +544,8 @@ if(OLD){(function(){ /* 書体が届いたら並べ直す */
  var i,t=[150,600,1500,4000,10000];
  for(i=0;i<t.length;i++)setTimeout(function(){var b=mw;measure();if(Math.abs(b-mw)>0.002||!i){layout();lastMin=-1;tick();}},t[i]);
 })();}
-setTimeout(function(){$('hint').style.display='none';},8000);
+/* 一度タップされるまで（時報の音がオンなら）案内を出しておく */
+setTimeout(function(){if(tapped||!S.chime)$('hint').style.display='none';},8000);
 })();
 </script>
 </body>
