@@ -36,13 +36,15 @@ body{font-family:-apple-system,"Helvetica Neue",Helvetica,"Hiragino Sans","Hirag
 #date .wd{margin-left:.35em}
 #time #sec,#time #ap{mix-blend-mode:normal;color:#fff}
 #time #ap{color:#a0a0a0}
+#safe{position:absolute;top:0;left:0;width:1px;height:0;height:env(safe-area-inset-top);visibility:hidden}
 #probe{position:absolute;left:0;top:-9999px;visibility:hidden;white-space:nowrap;line-height:1;font-size:200px}
 #rabbit{display:none;position:absolute;top:0;left:0;pointer-events:none}
 #rabbit svg{display:block;width:100%;height:100%;overflow:visible}
 #hint{position:absolute;bottom:10px;left:0;width:100%;text-align:center;font-size:12px;color:#8c8c8c}
 #panel{display:none;position:absolute;top:0;left:0;width:100%;height:100%;background:#000;
  overflow-y:scroll;-webkit-overflow-scrolling:touch}
-#inner{max-width:860px;margin:0 auto;padding:24px 50px 40px}
+#inner{max-width:860px;margin:0 auto;padding:24px 50px 40px;padding-top:calc(24px + env(safe-area-inset-top))}
+@media (max-width:500px){#inner{padding-left:24px;padding-right:24px}}
 #inner h2{font-size:16px;font-weight:600;color:#bbb;margin:22px 0 8px}
 button,select{font-family:inherit;font-size:17px;color:#fff;background:#222;border:2px solid #222;border-radius:0;
  min-height:46px;padding:6px 16px;margin:0 8px 8px 0;-webkit-appearance:none;appearance:none;vertical-align:top}
@@ -66,7 +68,7 @@ button.on{border-color:#fff}
   <div id="date"></div>
 </div>
 <div id="rabbit"></div>
-<div id="probe"></div>
+<div id="probe"></div><div id="safe"></div>
 <div id="hint">Tap once to turn on the hourly chime and open settings</div>
 <div id="panel"><div id="inner">
   <button id="close">Done</button>
@@ -137,11 +139,21 @@ function measure(){
  blk=b/200;
 }
 function put(id,l,t,w,h){var e=$(id).style;e.left=l+'px';e.top=t+'px';e.width=w+'px';e.height=h+'px';e.lineHeight=h+'px';}
+/* 時刻や電池が表示される、画面上端の高さ */
+function inset(){
+ var e=$('safe'),h=e?e.offsetHeight:0;return h||0;
+}
 function layout(){
  W=window.innerWidth;H=window.innerHeight;M=Math.round(W*(W/H>1.7?0.07:0.032));measure();
  var inner=W-M*2,wS=Math.min(H*0.108,inner*0.079),dS=Math.min(H*0.16,inner*0.1),top=Math.max(H*0.055,14);
  var wH=wS*2.1,dH=dS*1.15,a=top+wH,b=H-top-dH;
  areaTop=a;areaH=b-a;
+ if(H>W){
+  /* 縦画面：iPhone の上端のぼかしを避け、3段を中央にまとめる */
+  var gap=Math.min(H*0.05,W*0.1),mid=W*0.42;
+  top=Math.max(inset()+40,(H-wH-dH-mid-gap*2)/2);
+  areaTop=top+wH+gap*0.45;areaH=mid+gap*1.1;b=areaTop+areaH+gap*0.45;
+ }
  put('weather',M,top,inner,wH);$('weather').style.fontSize=wS+'px';
  var t=$('time').style,f=font();t.fontFamily=f.f;t.fontWeight=f.w;
  put('date',M,b,inner,dH);dateSize=dS;
