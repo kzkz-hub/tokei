@@ -112,6 +112,14 @@ var PALS=[
  ['Muted','#c4695c','#d3a357','#6f9c86','#6582b0'],
  ['Mono','#8a8a8a','#b8b8b8','#7a7a7a','#a6a6a6']
 ];
+/* iOS 9 以前には極太の文字がないので、その機種だけ書体を読み込む（heavy.woff） */
+var OLD=(function(){var m=/(?:iPad|iPhone|iPod).*? OS (\d+)_/.exec(navigator.userAgent);return !!m&&+m[1]<=9;})();
+if(OLD){(function(){
+ var e=document.createElement('style');
+ e.appendChild(document.createTextNode('@font-face{font-family:ClockHeavy;font-weight:900;src:url(heavy.woff) format("woff")}#date{font-family:ClockHeavy,-apple-system,"Helvetica Neue",sans-serif;font-weight:900}'));
+ document.getElementsByTagName('head')[0].appendChild(e);
+ FONTS[0].f='ClockHeavy,'+FONTS[0].f;
+})();}
 var AREAS=[['Sapporo',43.06,141.35],['Sendai',38.27,140.87],['Niigata',37.90,139.02],['Tokyo',35.69,139.69],['Yokohama',35.44,139.64],
  ['Kanazawa',36.56,136.66],['Nagoya',35.18,136.91],['Osaka',34.69,135.50],['Hiroshima',34.39,132.46],['Takamatsu',34.34,134.05],
  ['Fukuoka',33.59,130.40],['Naha',26.21,127.68]];
@@ -509,6 +517,10 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){awa
 window.addEventListener('resize',function(){layout();lastMin=-1;tick();});
 window.addEventListener('orientationchange',function(){setTimeout(function(){layout();lastMin=-1;tick();},400);});
 refresh();awake();loop();
+if(OLD){(function(){ /* 書体が届いたら並べ直す */
+ var i,t=[150,600,1500,4000,10000];
+ for(i=0;i<t.length;i++)setTimeout(function(){var b=mw;measure();if(Math.abs(b-mw)>0.002||!i){layout();lastMin=-1;tick();}},t[i]);
+})();}
 setTimeout(function(){$('hint').style.display='none';},8000);
 })();
 </script>
