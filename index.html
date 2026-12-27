@@ -112,6 +112,16 @@ var PALS=[
  ['Muted','#c4695c','#d3a357','#6f9c86','#6582b0'],
  ['Mono','#8a8a8a','#b8b8b8','#7a7a7a','#a6a6a6']
 ];
+/* 色＝曜日（日〜土。カレンダーと同じ並び）。同じ系統の4色を重ねる */
+var WEEK=[
+ ['#ff3b3b','#ff7d6b','#e8265c','#ff9a80'],
+ ['#ff7a12','#ffb03a','#ff5a2a','#ffc766'],
+ ['#ffc400','#ffe35c','#f29a00','#ffeb8f'],
+ ['#a9cf22','#dcec5a','#79bd3a','#ecf48c'],
+ ['#2fb548','#8ae06a','#0b9560','#b4ee90'],
+ ['#10b39c','#5ce6cf','#0a8fa6','#96f5e0'],
+ ['#2f6bff','#63acff','#5546ff','#93ccff']
+];
 /* iOS 9 以前には極太の文字がないので、その機種だけ書体を読み込む（heavy.woff） */
 var OLD=(function(){var m=/(?:iPad|iPhone|iPod).*? OS (\d+)_/.exec(navigator.userAgent);return !!m&&+m[1]<=9;})();
 if(OLD){(function(){
@@ -126,14 +136,14 @@ var AREAS=[['Sapporo',43.06,141.35],['Sendai',38.27,140.87],['Niigata',37.90,139
 
 function load(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
-var S={font:'heavy',pal:0,colon:false,area:['Tokyo',35.69,139.69],h24:true,dim:true,chime:true,bunny:true};
+var S={font:'heavy',pal:0,week:true,colon:false,area:['Tokyo',35.69,139.69],h24:true,dim:true,chime:true,bunny:true};
 var old=load('clock6.settings'),prev=load('clock.settings'),k;
 if(!old&&prev)old={area:prev.area,h24:prev.h24,dim:prev.dim,chime:prev.chime,bunny:prev.bunny};
 if(old){for(k in S){if(old[k]!==undefined&&old[k]!==null)S[k]=old[k];}}
 /* 以前の日本語の地名を英語に直す */
 for(k=0;k<AREAS.length;k++)if(AREAS[k][1]===S.area[1]&&AREAS[k][2]===S.area[2])S.area=AREAS[k];
 if(/[^\x00-\x7f]/.test(S.area[0]))S.area=['Here',S.area[1],S.area[2]];
-function pal(i){return (PALS[S.pal]||PALS[0])[i+1];}
+function pal(i,g){return S.week?WEEK[g][i]:(PALS[S.pal]||PALS[0])[i+1];}
 function font(){for(var i=0;i<FONTS.length;i++)if(FONTS[i].id===S.font)return FONTS[i];return FONTS[0];}
 function two(n){return (n<10?'0':'')+n;}
 function ymd(d){return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate());}
@@ -174,7 +184,7 @@ function flip(a,b,done,dur){
  for(i=0;i<n;i++){
   var q=b.items[i],o=a.items[i-off],ch=!o||o.c!==q.c,w=Math.max(wd[+q.c],o?wd[+o.c]:0)*b.size*1.02,top=(ph/2-hy).toFixed(1);
   h+='<div class="g'+(ch?' roll':'')+'" style="left:'+(q.x-w/2).toFixed(1)+'px;top:'+(hy-ph/2).toFixed(1)+'px;width:'+w.toFixed(1)+'px;height:'+ph.toFixed(1)+'px;color:'+q.col+'">'+
-   (ch?'<b style="top:'+top+'px">'+(o?o.c:'')+'</b>':'')+'<b style="top:'+top+'px">'+q.c+'</b></div>';
+   (ch?'<b style="top:'+top+'px;color:'+(o?o.col:q.col)+'">'+(o?o.c:'')+'</b>':'')+'<b style="top:'+top+'px">'+q.c+'</b></div>';
   if(ch)late=Math.max(late,(n-1-i)*0.05);
   list.push({ch:ch,dx:(o?o.x:q.x)-q.x,k:a.size/b.size});
  }
@@ -207,16 +217,16 @@ function flip(a,b,done,dur){
 }
 function digits(d){
  var h=d.getHours(),x=S.h24?two(h):''+(h%12||12);
- return {v:x+two(d.getMinutes()),am:h<12};
+ return {v:x+two(d.getMinutes()),am:h<12,g:d.getDay()};
 }
 function drawTime(){
  /* 00秒ちょうどに新しい分へ収まるよう、3秒前から次の数字を降ろし始める */
  var n=new Date(),s=two(n.getSeconds()),i,x,tot=0,html='',c,st=[],now=digits(n),
   rem=60000-n.getSeconds()*1000-n.getMilliseconds(),nx=digits(new Date(n.getTime()+rem+50)),ahead=false;
- if(geo&&rem<=FLIP+60&&(rem>900||shown===nx.v+nx.am)){now=nx;ahead=true;}
+ if(geo&&rem<=FLIP+60&&(rem>900||shown===nx.v+nx.am+nx.g)){now=nx;ahead=true;}
  var v=now.v,h0=now.am?0:12;
- if(v+now.am!==shown){
-  shown=v+now.am;
+ if(v+now.am+now.g!==shown){
+  shown=v+now.am+now.g;
   /* 左右いっぱいに収まる最大の大きさにする（高さも超えない） */
   var em=0;
   for(i=0;i<v.length;i++)em+=wd[+v.charAt(i)]+(i<v.length-1?(i===v.length-3&&S.colon?GAP:-OV):0);
@@ -230,7 +240,7 @@ function drawTime(){
    if(i<v.length-1)tot+=(i===v.length-3&&S.colon?GAP:-OV)*size;
   }
   x=(W-tot-(SG+mw*SS*2)*size)/2;
-  for(i=0;i<v.length;i++)html+='<span style="left:'+(x+st[i]).toFixed(1)+'px;color:'+pal(i+4-v.length)+'">'+v.charAt(i)+'</span>';
+  for(i=0;i<v.length;i++)html+='<span style="left:'+(x+st[i]).toFixed(1)+'px;color:'+pal(i+4-v.length,now.g)+'">'+v.charAt(i)+'</span>';
   if(S.colon){
    var q=size*0.1,cx=x+st[v.length-2]-GAP*size/2-q/2,o=blk*size;
    for(i=0;i<2;i++)html+='<i style="left:'+cx.toFixed(1)+'px;top:'+(o-vis*(i?0.3:0.7)-q/2).toFixed(1)+'px;width:'+q+'px;height:'+q+'px"></i>';
@@ -240,7 +250,7 @@ function drawTime(){
   html+='<span id="sec" style="left:'+sx+'px;top:'+(blk*(size-sz)).toFixed(1)+'px;font-size:'+sz+'px"></span>';
   if(!S.h24)html+='<span id="ap" style="left:'+sx+'px;top:'+(blk*size-vis-(blk-0.72)*sz*0.8).toFixed(1)+'px;font-size:'+sz*0.8+'px">'+(h0<12?'AM':'PM')+'</span>';
   var was=geo,items=[];
-  for(i=0;i<v.length;i++)items.push({c:v.charAt(i),x:x+st[i]+wd[+v.charAt(i)]*size/2,col:pal(i+4-v.length)});
+  for(i=0;i<v.length;i++)items.push({c:v.charAt(i),x:x+st[i]+wd[+v.charAt(i)]*size/2,col:pal(i+4-v.length,now.g)});
   geo={size:size,items:items};
   if(was&&ahead)flip(was,geo,html,rem-20);else{flipId++;$('time').innerHTML=html;}
   secShown='';
@@ -520,11 +530,12 @@ function loop(){tick();setTimeout(loop,1000-new Date().getTime()%1000+5);}
 function refresh(){layout();lastMin=-1;tick();save('clock6.settings',S);marks();}
 /* ---- 設定画面 ---- */
 function button(parent,html,fn){var b=document.createElement('button');b.innerHTML=html;b.onclick=fn;parent.appendChild(b);return b;}
-var fb=[],cb=[];
+var fb=[],cb=[],wb;
 function on(b,v){b.className=v?'on':'';}
 function marks(){
  var i;for(i=0;i<fb.length;i++)on(fb[i],FONTS[i].id===S.font);
- for(i=0;i<cb.length;i++)on(cb[i],i===S.pal);
+ for(i=0;i<cb.length;i++)on(cb[i],!S.week&&i===S.pal);
+ on(wb,S.week);
  on($('h24'),S.h24);on($('h12'),!S.h24);on($('dim'),S.dim);on($('colon'),S.colon);on($('chime'),S.chime);on($('bunny'),S.bunny);
  var v='here';for(i=0;i<AREAS.length;i++)if(AREAS[i][0]===S.area[0])v=''+i;
  $('area').value=v;
@@ -537,9 +548,11 @@ function setArea(a){S.area=a;refresh();drawWeather();getWeather();}
   b.firstChild.style.fontFamily=f.f;b.firstChild.style.fontWeight=f.w;
   fb.push(b);
  })(FONTS[i]);
+ o='';for(i=0;i<7;i++)o+='<b style="width:14.28%;background:'+WEEK[(i+1)%7][0]+'"></b>';
+ wb=button($('colors'),o,function(){S.week=true;refresh();drawWeather();});wb.setAttribute('aria-label','Day of the week');
  for(i=0;i<PALS.length;i++)(function(c,n){
   var h='',j;for(j=1;j<5;j++)h+='<b style="background:'+c[j]+'"></b>';
-  var b=button($('colors'),h,function(){S.pal=n;refresh();drawWeather();});
+  var b=button($('colors'),h,function(){S.pal=n;S.week=false;refresh();drawWeather();});
   b.setAttribute('aria-label',c[0]);cb.push(b);
  })(PALS[i],i);
  for(i=0;i<AREAS.length;i++){o=document.createElement('option');o.value=''+i;o.text=AREAS[i][0];$('area').appendChild(o);}
