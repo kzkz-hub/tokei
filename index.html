@@ -355,7 +355,7 @@ function unlock(){
  tapped=true;$('hint').style.display='none';
  if(!snd){
   try{
-   snd=new Audio('jihou-low.mp3?v=2');snd.preload='auto';
+   snd=new Audio('jihou-low.mp3?v=3');snd.preload='auto';
    var q=snd.play(); /* 出だしの無音のうちに止めて、後で鳴らせるようにする */
    if(q&&q.then)q.then(function(){if(!ringing)snd.pause();},function(){});else snd.pause();
   }catch(e){snd=null;}
