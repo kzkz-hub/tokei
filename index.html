@@ -344,18 +344,41 @@ function getWeather(){
  });
 }
 /* ---- 時報の音（iPad の決まりで、開いてから一度タップすると鳴るようになる） ---- */
-var ac=null,snd=null,tapped=false;
+var ac=null,snd=null,tapped=false,SRC='jihou-low.mp3?v=3',buf=null,asked=false,spare=false;
 /* 音声ファイルで鳴らす（消音モードや長時間の放置に強い）。だめなら beep() で鳴らす */
 function playFile(){
  var q;snd.currentTime=0;q=snd.play();
  if(q&&q['catch'])q['catch'](function(){beep();needTap();});
+}
+/* 予備：同じ音をあらかじめ読み込んでおく（「ブー」も入っている） */
+function loadSpare(){
+ if(buf||asked||!ac)return;asked=true;
+ try{
+  var x=new XMLHttpRequest();x.open('GET',SRC,true);x.responseType='arraybuffer';
+  x.onload=function(){try{ac.decodeAudioData(x.response,function(b){buf=b;},function(){asked=false;});}catch(e){asked=false;}};
+  x.onerror=function(){asked=false;};x.send();
+ }catch(e){asked=false;}
+}
+function playSpare(from){
+ if(!ac||!buf)return false;
+ try{
+  if(ac.state!=='running'&&ac.resume)ac.resume();
+  var b=ac.createBufferSource();b.buffer=buf;b.connect(ac.destination);
+  if(S.bunny)b.start(0,from);else b.start(0,from,3.3);
+  return true;
+ }catch(e){return false;}
+}
+/* うさぎが座る直前に確かめる。ファイルの再生が途中で止まっていたら「ブー」だけ予備で鳴らす */
+function checkBoo(){
+ if(spare||!S.bunny||!snd)return;
+ if(snd.paused||snd.ended||snd.currentTime<4.2){if(playSpare(5.1))try{snd.pause();}catch(e){}}
 }
 function needTap(){tapped=false;if(S.chime)$('hint').style.display='block';}
 function unlock(){
  tapped=true;$('hint').style.display='none';
  if(!snd){
   try{
-   snd=new Audio('jihou-low.mp3?v=3');snd.preload='auto';
+   snd=new Audio(SRC);snd.preload='auto';
    var q=snd.play(); /* 出だしの無音のうちに止めて、後で鳴らせるようにする */
    if(q&&q.then)q.then(function(){if(!ringing)snd.pause();},function(){});else snd.pause();
   }catch(e){snd=null;}
@@ -365,6 +388,7 @@ function unlock(){
   if(!ac)ac=new A();
   if(ac.state!=='running'&&ac.resume)ac.resume();
   var b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start(0);
+  loadSpare();
  }catch(e){}
 }
 function note(f,at,vol,len){
@@ -376,7 +400,9 @@ function note(f,at,vol,len){
 var ringing=false,ringEnd=null;
 function chime(){
  if(!tapped)return;
+ spare=false;
  if(snd){
+  setTimeout(checkBoo,5100);
   ringing=true;clearTimeout(ringEnd);
   /* 音声には、うさぎが座る瞬間（5.2秒後）の「ブー」も入っている。うさぎがオフなら時報だけで止める */
   ringEnd=setTimeout(function(){ringing=false;if(!S.bunny)try{snd.pause();}catch(e){}},S.bunny?7000:3300);
@@ -386,6 +412,7 @@ function chime(){
 }
 function beep(){
  if(!ac)return;
+ if(playSpare(0)){spare=true;return;}
  try{if(ac.state!=='running'&&ac.resume)ac.resume();note(1046.5,0.05,0.12,1.4);note(2093,0.05,0.03,0.8);note(784,0.65,0.12,2);note(1568,0.65,0.03,1);}catch(e){}
 }
 /* ---- うさぎ ---- */
