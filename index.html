@@ -79,9 +79,9 @@ button.on{border-color:#fff}
   <h2>Weather location</h2>
   <select id="area"></select><button id="here">Use my location</button><div id="geo"></div>
   <h2>Display</h2>
-  <button id="h24">24-hour</button><button id="h12">12-hour</button><button id="colon">Show colon</button><button id="dim">Dim at night (10 pm – 6 am)</button>
+  <button id="h24">24-hour</button><button id="h12">12-hour</button><button id="colon">Show colon</button><button id="dim">Dim at night (11 pm – 6 am)</button>
   <h2>Every hour</h2>
-  <button id="chime">Chime (silent 10 pm – 6 am)</button><button id="bunny">Rabbit</button><button id="try">Try it</button>
+  <button id="chime">Chime (6 am – 11 pm)</button><button id="bunny">Rabbit</button><button id="try">Try it</button>
   <div id="credit">Weather data: <a href="https://open-meteo.com/" target="_blank">Open-Meteo.com</a></div>
 </div></div>
 <script>
@@ -510,11 +510,12 @@ function hop(){
  }
  raf(step);
 }
-function jihou(n){var h=n.getHours();if(S.chime&&h>=6&&h<22)chime();if(S.bunny)setTimeout(hop,400);}
+function jihou(n){var h=n.getHours();if(S.chime&&h>=6&&h<=23)chime();if(S.bunny)setTimeout(hop,400);}
 var lastHour=new Date().getHours();
 /* ---- 毎秒の更新 ---- */
 var stage=$('stage');
-function dimNow(n){var h=n.getHours();stage.style.opacity=S.dim&&(h>=22||h<6)?0.35:1;}
+/* 23時の時報までは明るいまま。23:01から朝6時まで暗くする */
+function dimNow(n){var h=n.getHours();stage.style.opacity=S.dim&&(h<6||h===23&&n.getMinutes()>0)?0.35:1;}
 function tick(){
  var n=drawTime(),m=n.getHours()*60+n.getMinutes();
  if(n.getHours()!==lastHour){lastHour=n.getHours();if(n.getMinutes()===0&&n.getSeconds()<10)jihou(n);}

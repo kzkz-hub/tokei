@@ -332,7 +332,7 @@ var lastMin=-1,lastDay=new Date().toDateString(),lastHour=new Date().getHours();
 function tick(){
  var n=new Date(),h=n.getHours(),m=h*60+n.getMinutes(),d=n.toDateString();
  if(m===lastMin)return;lastMin=m;
- stage.style.opacity=h>=22||h<6?0.35:1;
+ stage.style.opacity=h<6||m>23*60?0.35:1;
  var t='translate('+Math.round(Math.sin(m*0.7)*3)+'px,'+Math.round(Math.cos(m*0.45)*3)+'px)';
  stage.style.webkitTransform=t;stage.style.transform=t;
  if(d!==lastDay){ /* 日付が変わったら、うさぎが次のマスへ跳び移る */
