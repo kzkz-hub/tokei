@@ -25,7 +25,9 @@ body{font-family:ClockHeavy,-apple-system,"Helvetica Neue",Helvetica,Arial,sans-
 .t{color:#000;overflow:hidden}
 .t b{position:absolute;width:100%;text-align:center;font-weight:inherit;letter-spacing:-.05em;line-height:1}
 .t i{font-family:-apple-system,"Helvetica Neue",sans-serif;position:absolute;left:0;width:100%;text-align:center;font-style:normal;font-weight:700;line-height:1}
-#time{display:none;-webkit-isolation:isolate;isolation:isolate}
+#tgl{display:none;cursor:pointer}
+#tgl svg{position:absolute}
+#time{display:none;pointer-events:none;-webkit-isolation:isolate;isolation:isolate}
 #time span{position:absolute;top:0;line-height:1;mix-blend-mode:screen}
 #time .g{mix-blend-mode:screen;-webkit-transform-origin:50% 50%;transform-origin:50% 50%}
 #time .g b{position:absolute;left:0;width:100%;text-align:center;line-height:1;font-weight:inherit}
@@ -37,7 +39,7 @@ body{font-family:ClockHeavy,-apple-system,"Helvetica Neue",Helvetica,Arial,sans-
 </style>
 </head>
 <body>
-<div id="stage"><div id="month"></div><div id="grid"></div><div id="time"></div><div id="rabbit"></div></div>
+<div id="stage"><div id="month"></div><div id="tgl"></div><div id="grid"></div><div id="time"></div><div id="rabbit"></div></div>
 <div id="safe"></div><div id="probe"></div>
 <script>
 /* 古い iPad の Safari でも動くよう、あえて昔ながらの書き方にしています */
@@ -84,6 +86,8 @@ function holiday(d){return holidays(d.getFullYear())[(d.getMonth()+1)*100+d.getD
 
 
 
+/* 横画面の時計の有り無し（選んだほうを端末ごとに覚える） */
+var LC=true;try{LC=localStorage.getItem('landClock')!=='0';}catch(e){}
 /* ---- 配置 ---- */
 function shade(c,k){var o='rgb(',i;for(i=1;i<7;i+=2)o+=(i>1?',':'')+Math.round(parseInt(c.substr(i,2),16)*k);return o+')';}
 function fit(e,w,f){e.style.width='auto';e.style.fontSize=f+'px';var q=e.offsetWidth;if(q>w){e.style.fontSize=f*w/q+'px';}}
@@ -103,7 +107,11 @@ function draw(){
  var hol=holiday(n),g=n.getDay(),i,h='';
  /* 上：月と年 */
  var a=$('month');
- a.innerHTML=MON[m]+' <span>'+y+'</span>';a.style.left=x0+'px';a.style.top=top+'px';fit(a,W-x0*2,tf);
+ a.innerHTML=MON[m]+' <span>'+y+'</span>';a.style.left=x0+'px';a.style.top=top+'px';
+ var L=!P&&LC,ib=Math.max(44,tf*1.1),ch=L?H*0.23:0,cw=L?Math.min(W*0.5,ch*3.5):0;
+ fit(a,W-x0*2-(P?0:ib+cw),tf);
+ if(L){tf=Math.max(tf,ch-hf*0.35);a.style.top=(top+(tf-a.offsetHeight)/2)+'px';}
+ toggle(!P,x0+a.offsetWidth+W*0.008,(L?top+tf/2:top+a.offsetHeight/2)-ib/2,ib);
  var hy=top+tf*1.24,gy=hy+hf*1.3,sp=W*0.014,ln=Math.max(2,W*0.0022),tw=(W-sp-ln*5)/7,th;
  /* 縦のときは、下に時計の場所をとる */
  if(P)clockSize();
@@ -124,8 +132,16 @@ function draw(){
  }
  $('grid').innerHTML=h;
  seat();
- clockAt(P,gy+rows*(th+ln),H*0.97);
+ if(L){ck.x=W-cw-W*0.012;ck.w=cw;clockSize();clockAt(true,top,top+tf);}
+ else{ck.x=0;ck.w=W;clockAt(P,gy+rows*(th+ln),H*0.97);}
 }
+/* 月の名前の右の小さな時計の印。横画面だけに出る */
+function toggle(on,x,y,b){
+ var e=$('tgl'),t=e.style;t.display=on?'block':'none';if(!on)return;
+ t.left=x+'px';t.top=y+'px';t.width=t.height=b+'px';var q=b*0.5;
+ e.innerHTML='<svg viewBox="0 0 24 24" style="left:'+(b-q)/2+'px;top:'+(b-q)/2+'px;width:'+q+'px;height:'+q+'px" fill="none" stroke="'+(LC?'#fff':'#8c8c8c')+'" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6.5V12L16 14.5"/>'+(LC?'':'<path d="M3 21L21 3"/>')+'</svg>';
+}
+$('tgl').onclick=function(){LC=!LC;try{localStorage.setItem('landClock',LC?'1':'0');}catch(e){}busy=false;draw();};
 /* ---- 縦画面だけの時計（壁の時計と同じ、色の重なる数字） ---- */
 var CC=['#ff4d4d','#ffc400','#19c37d','#3f7bff'],SS=0.15,SG=0.025,OV=0.13,FLIP=3000;
 var ck={on:false,size:0,vis:0,wd:[],mw:0},shown='',secShown='',geo=null,flipId=0;
@@ -184,7 +200,7 @@ function drawTime(){
  if(geo&&rem<=FLIP+60&&(rem>900||shown===nx)){v=nx;ahead=true;}
  if(v!==shown){
   shown=v;
-  var em=emOf(v),size=Math.floor(Math.min((W-Math.max(20,W*0.045))/em,ck.h*0.92/0.72)),vis=size*0.72,x=(W-em*size)/2,items=[],was=geo,t=$('time').style,sz=size*SS;
+  var em=emOf(v),size=Math.floor(Math.min((ck.w-Math.max(20,ck.w*0.045))/em,ck.h*0.92/0.72)),vis=size*0.72,x=ck.x+(ck.w-em*size)/2,items=[],was=geo,t=$('time').style,sz=size*SS;
   t.left='0px';t.width=W+'px';t.height=size+'px';t.fontSize=size+'px';t.top=(ck.top+(ck.h+vis)/2-blk*size).toFixed(1)+'px';
   for(i=0;i<4;i++){
    var w=ck.wd[+v.charAt(i)]*size;
