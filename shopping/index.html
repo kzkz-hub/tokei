@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>声でお買い物</title>
+<meta name="apple-mobile-web-app-title" content="声でお買い物">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17120f);--ink:light-dark(#1b1310,#f8f0ea);--soft:light-dark(#fff0e6,#2b201a);--line:light-dark(#d9c8bd,#54443a);--pop:#ff7a2f;--black:#1b1310}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 18px/1.6 "Hiragino Maru Gothic ProN","M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:5px solid #1769ff;outline-offset:-5px}
+.w{max-width:680px;margin:0 auto;padding:0 18px}
+h1{margin:0;padding:12px 18px;background:var(--black);color:#fff;font-size:20px;line-height:1.2;text-align:center}
+h2{font-size:22px;line-height:1.3;margin:0 0 10px}
+#mic{width:100%;min-height:62vh;min-height:62svh;border:0;border-radius:0;background:var(--pop);color:var(--black);padding:20px 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+#mic svg{width:112px;height:112px;padding:22px;border-radius:50%;background:var(--black);color:#fff;box-sizing:content-box}
+#mic.on{background:#fff}#mic.on svg{animation:p 1.2s infinite}
+@keyframes p{50%{box-shadow:0 0 0 22px #ff7a2f}}
+#msg{font-size:24px;line-height:1.45;font-weight:700;overflow-wrap:anywhere;max-width:640px;max-height:34vh;overflow:hidden}
+#state{font-size:19px;font-weight:700}
+main{padding-block:24px 48px;display:grid;gap:32px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.b{min-height:52px;padding:8px 16px;border:2px solid var(--ink);border-radius:14px;background:none;font-weight:700}
+.b[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#name{font-size:28px;margin:0;overflow-wrap:anywhere}#cond{margin:2px 0 14px}
+ul{list-style:none;margin:0 0 14px;padding:0}
+#list button{width:100%;min-height:60px;border:0;border-bottom:2px solid var(--line);background:none;text-align:start;padding:12px 6px}
+#list [aria-current=true]{background:var(--soft)}
+#list button{font-weight:700}#list .done{text-decoration:line-through;opacity:.65}
+#go{display:flex;align-items:center;justify-content:center;min-height:76px;border-radius:18px;background:var(--pop);color:var(--black);font-size:22px;line-height:1.3;font-weight:700;text-decoration:none;margin-bottom:12px;padding:8px 14px;text-align:center}
+dl{display:grid;gap:8px;margin:0}dl div{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;border-bottom:2px solid var(--line);padding-bottom:8px}
+dt{font-weight:700}dd{margin:0}
+label{display:flex;align-items:center;gap:10px;min-height:48px}label input{width:28px;height:28px;accent-color:var(--pop)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<h1>声でお買い物</h1>
+<button id="mic" type="button" aria-label="話す"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1A7 7 0 0 0 19 12z"/></svg><span id="msg">ここを押して、ほしい物を話してください</span><span id="state"></span></button>
+<div id="live" class="sr" aria-live="polite"></div>
+<main class="w">
+<section id="now" aria-labelledby="name" hidden>
+<h2 id="name"></h2><p id="cond"></p>
+<a id="go"></a>
+<div class="row"><button class="b" type="button" id="bought">買った</button><button class="b" type="button" id="del">消す</button></div>
+</section>
+<section><h2>買い物リスト</h2><p id="empty">まだ空です。</p><ul id="list"></ul>
+<div class="row"><button class="b" type="button" id="undo">元に戻す</button><button class="b" type="button" id="clear">全部消す</button></div></section>
+<section><h2>こう話せます</h2><dl>
+<div><dt>単三電池、千円以下</dt><dd>品物を探す</dd></div>
+<div><dt>もう一度</dt><dd>聞き直す</dd></div>
+<div><dt>安い順／評価の高い順</dt><dd>並べ替える</dd></div>
+<div><dt>はい／違う</dt><dd>開く／取り消す</dd></div>
+<div><dt>牛乳と卵</dt><dd>まとめてリストに入れる</dd></div>
+<div><dt>速く／ゆっくり</dt><dd>読む速さを変える</dd></div>
+<div><dt>買った／次</dt><dd>次の品物へ進む</dd></div>
+<div><dt>リスト／使い方／終わり</dt><dd>確認／説明／止める</dd></div>
+</dl>
+<label><input type="checkbox" id="voice">アプリの声で返事をする</label>
+<p>このアプリは注文や支払いをしません。注文は、Amazonの画面で行います。</p></section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='koe-shopping-v3';
+let st={items:[],cur:null,voice:true,rate:1.15,n:1,opened:false},hist=[];
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.items))st={...st,...s}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const snap=()=>{hist.push(JSON.stringify([st.items,st.cur]));if(hist.length>30)hist.shift()};
+const cur=()=>st.items.find(i=>i.id===st.cur),left=()=>st.items.filter(i=>!i.done);
+let q='';            // いま何を質問しているか
+const yen=n=>Number(n).toLocaleString('ja-JP')+'円';
+
+function url(i){
+  const k=encodeURIComponent(i.name);
+  return 'https://www.amazon.co.jp/s?k='+k+(i.max?'&high-price='+i.max:'')+(i.sort==='cheap'?'&s=price-asc-rank':i.sort==='review'?'&s=review-rank':'');
+}
+const cond=i=>[i.qty,i.max&&yen(i.max)+'以下',i.sort==='cheap'&&'安い順',i.sort==='review'&&'評価の高い順'].filter(Boolean);
+function search(i,pre=''){
+  q='open';up();
+  reply(pre+[i.name,...cond(i)].join('、')+'。Amazonで探しますか？',true);
+}
+
+function render(){
+    const c=cur();$('now').hidden=!c;
+  if(c){$('name').textContent=c.name;$('cond').textContent=cond(c).join('・');
+    $('go').textContent='Amazonで探す';$('go').href=url(c);}
+  $('list').replaceChildren(...st.items.map(i=>{const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.textContent=i.name+(i.done?'（買った）':'');if(i.done)b.className='done';if(i.id===st.cur)b.setAttribute('aria-current','true');
+    b.onclick=()=>{live=false;halt();i.done=false;st.cur=i.id;search(i)};li.append(b);return li}));
+  $('empty').hidden=!!st.items.length;$('voice').checked=st.voice;
+}
+const up=()=>{save();render()};
+
+/* ---- 話した言葉を読み取る ---- */
+const D={'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9},U={'十':10,'百':100,'千':1000};
+function num(s){
+  let tot=0,sec=0,n='';
+  for(const ch of s){
+    if(/[\d.]/.test(ch))n+=ch;else if(D[ch])n=String(D[ch]);
+    else if(U[ch]){sec+=(n===''?1:+n)*U[ch];n=''}
+    else if(ch==='万'){tot+=(sec+(n===''?(sec?0:1):+n))*10000;sec=0;n=''}
+  }
+  return Math.round(tot+sec+(+n||0));
+}
+function parse(raw){
+  let t=raw.normalize('NFKC').replace(/(\d),(?=\d{3})/g,'$1').replace(/[。.!?]+$/,'').trim();
+  const o={};
+  const cut=(re,f)=>{t=t.replace(re,(...m)=>{f(m);return ' '})};
+  cut(/(アマゾン|amazon)(で|から|の)?/ig,()=>{});
+  cut(/([\d.一二三四五六七八九十百千万]+)円(以下|以内|まで|くらい|ぐらい|未満)?(の|で|に)?/g,m=>o.max=num(m[1])||undefined);
+  cut(/(一番|いちばん|なるべく|できるだけ|もっと)?安い(順番?|もの|やつ|の(?=$|[\s、をがで]))?(に|で|から)?/g,()=>o.sort='cheap');
+  cut(/(レビュー|評価|口コミ|評判)(が|の)?(良い|いい|高い)?(順番?|もの|やつ|の)?(に|で|から)?/g,()=>o.sort='review');
+  t=t.replace(/(並べて|並び替えて|変えて|して)(ください)?\s*$/,m=>/^\s*$/.test(t.replace(m,''))?'':m);
+  t=t.replace(/([一-龠ァ-ヶー々\da-zA-Z])と(?=[^\s])/g,'$1、').replace(/([ぁ-ん]{2,})と(?=[一-龠ァ-ヶa-zA-Z])/g,'$1、');
+  o.names=t.split(/[、,]|それと|それから/).map(w=>{
+    w=w.trim().replace(/^(えーっ?と|えっと|あのー?|じゃあ|あと|では)\s*/,'').replace(/\s*(お願いします?|ください|下さい)$/,'')
+      .replace(/\s*(を|が)?\s*(買いたいです|買いたい|買って|買う|注文して|注文|欲しいです|ほしいです|欲しい|ほしい|探して|検索して|検索|調べて|追加して|追加|入れて|です)$/,'');
+    let q;w=w.replace(/を\s*(\d+|[一二三四五六七八九十]+)(個|つ|本|枚|袋|箱|パック|セット|缶|冊|足|台)\s*$/,(m,a,b)=>{q=a+b;return ''});
+    w=w.replace(/^[\sでのをにが]+(?=\S{2})/,'').replace(/\s*(を|が|で|の)?\s*$/,'').replace(/\s+/g,' ').trim();
+    return w&&!/^[をがでのにはも]$/.test(w)?{name:w.slice(0,60),qty:q}:null}).filter(Boolean);
+  return o;
+}
+
+/* ---- 返事と命令 ---- */
+let last='';
+function reply(text,listen){last=text;$('msg').textContent=text;speak(text,()=>{if(listen&&live)start()})}
+function open(){
+  const c=cur();if(!c)return reply('先に、ほしい物を話してください',true);
+  st.opened=true;save();live=false;const u=url(c);
+  reply('Amazonを開きます',false);q='';setTimeout(()=>{location.href=u},st.voice?1700:300);
+}
+function drop(i,again){snap();st.items=st.items.filter(x=>x!==i);if(st.cur===i.id){q='';st.cur=null}up();reply(i.name+'を消しました。'+(again?'もう一度どうぞ':''),true)}
+function next(done){
+  const c=cur();st.opened=false;let pre='';
+  if(done&&c){snap();c.done=true;pre=c.name+'は買いました。';}
+  const l=left(),k=c?st.items.indexOf(c):-1,n=l.find(x=>st.items.indexOf(x)>k)||l.find(x=>x!==c);
+  if(!n){if(done){st.cur=null;q=''}up();return reply(pre+(done?'リストは全部終わりました。':'ほかの品物はありません。'),!done)}
+  st.cur=n.id;search(n,pre+(c?'次は、':''));
+}
+const HELP='ほしい物の名前を話すと、Amazonの検索ページを開けます。安い順、2000円以下、のように条件も話せます。牛乳と卵、のように続けて話すと、リストに入ります。Amazonから戻ったら、画面の上のほうを押してください。買えたかどうかを聞いて、次の品物へ進みます。';
+function handle(raw){
+  const t=raw.normalize('NFKC').replace(/[。、.!?\s]/g,'');if(!t)return;
+  const yes=/^(はい|うん|ええ|オッケー|ok|okです|いいよ|いいです|お願いします?|開いて|開く|ひらいて|それで|それにして|買えた|買えました)(はい|お願いします?|開いて|ください)?$/i.test(t),no=/^(違う|ちがう|違います|ちがいます|いいえ|いや|まだ|買えなかった|買ってない|キャンセル|取り消し|取り消して)(です)?$/.test(t);
+  if(/^(終わり|おわり|終了|ストップ|止めて|とめて|やめて|もういい)(です|ます)?$/.test(t)){live=false;return reply('終わります',false)}
+  if(/^(もう一度|もう一回|もういちど|もういっかい|聞こえない)(お願いします|言って|読んで)?$/.test(t))return reply(last,true);
+  if(/^(使い方|つかいかた|ヘルプ|説明)(を?教えて|は)?$/.test(t))return reply(HELP,true);
+  if(/^(もっと)?(速く|早く|はやく)(して|読んで)?$/.test(t)){st.rate=Math.min(2,st.rate+.25);save();return reply('この速さで読みます',true)}
+  if(/^(もっと)?(ゆっくり|遅く|おそく)(して|読んで)?$/.test(t)){st.rate=Math.max(.7,st.rate-.25);save();return reply('この速さで読みます',true)}
+  if(q==='bought'&&yes)return next(true);
+  if(q==='bought'&&no){st.opened=false;const c=cur();q='';save();return reply((c?c.name+'は、リストに残しました。':'')+'ほしい物をどうぞ',true)}
+  if(yes)return open();
+  if(no){const c=cur();return c&&q?drop(c,true):reply('もう一度どうぞ',true)}
+  if(/^(次|つぎ)(は|へ|の品物|お願いします)?$/.test(t))return next(false);
+  if(/^(買った|買いました)(よ)?$/.test(t))return next(true);
+  if(/^(買い物)?(リスト|一覧|メモ|残り)(を|は)?(読んで|読み上げて|教えて|何|なに)?$/.test(t)){const l=left();return reply(l.length?'残りは'+l.length+'品。'+l.map(i=>i.name).join('、')+'です。':'リストは空です。',true)}
+  if(/^(全部|すべて|全て)(を)?(消して|削除|削除して)$/.test(t))return clearAll();
+  if(/^(元に戻して|戻して)$/.test(t))return undo();
+  const m=t.match(/^(.+?)(を|は)?(消して|削除して|削除|いらない)$/);
+  if(m){const i=st.items.find(x=>x.name.replace(/\s/g,'').includes(m[1]));return i?drop(i):reply(m[1]+'はリストにありません',true)}
+  const p=parse(raw);
+  if(!p.names.length){
+    const c=cur();
+    if(c&&(p.max||p.sort)){snap();if(p.max)c.max=p.max;if(p.sort)c.sort=p.sort;return search(c)}
+    return reply('品物の名前が聞き取れませんでした。もう一度どうぞ',true);
+  }
+  snap();st.opened=false;
+  const a=p.names.map(n=>{const i={id:st.n++,name:n.name,qty:n.qty,max:p.max,sort:p.sort,done:false};st.items.push(i);return i});
+  st.cur=a[0].id;search(a[0],a.length>1?a.map(i=>i.name).join('、')+'の、'+a.length+'品をリストに入れました。まず、':'');
+}
+function clearAll(){snap();q='';st.items=[];st.cur=null;up();reply('全部消しました。元に戻して、と話すと戻せます',true)}
+function undo(){if(!hist.length)return reply('戻せるものはありません',true);q='';[st.items,st.cur]=JSON.parse(hist.pop());up();reply('元に戻しました。',true)}
+
+/* ---- 声を出す ---- */
+let talk=0,unlocked=false;const tts='speechSynthesis' in window;
+function speak(text,then){
+  const id=++talk;let fin=false;
+  const end=()=>{if(fin||id!==talk)return;fin=true;setTimeout(()=>{if(id===talk)then?.()},300)};
+  if(!st.voice||!tts){$('live').textContent=text;return}   // VoiceOverに読ませる。聞き取りは自分で押して始める
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.rate=st.rate;
+    const v=speechSynthesis.getVoices().find(v=>/^ja/i.test(v.lang));if(v)u.voice=v;
+    u.onend=u.onerror=end;speak.u=u;speechSynthesis.speak(u);setTimeout(end,4000+text.length*300);
+  }catch(e){end()}
+}
+
+/* ---- 声を聞く ---- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,live=false,worked=false;
+function ui(on){$('mic').classList.toggle('on',on);$('state').textContent=on?'聞いています':''}
+function halt(){const r=rec;rec=null;ui(false);if(r){clearTimeout(r.quiet);clearTimeout(r.dead);try{r.abort()}catch(e){}}}
+function noMic(){halt();live=false;
+  reply(worked?'画面の上のほうを押して、話してください':navigator.standalone?'この開き方ではマイクが使えないようです。Safariで開いてください':'マイクが使えません。Safariで開いて、マイクを許可してください',false)}
+function start(){
+  if(!SR)return noMic();
+  halt();const r=new SR();rec=r;let got='';r.lang='ja-JP';r.interimResults=true;r.continuous=false;
+  const done=()=>{if(rec!==r)return;const x=got;halt();if(x.trim())handle(x);else{live=false;reply('聞き取れませんでした。画面の上のほうを押して、話してください',false)}};
+  r.onresult=e=>{if(rec!==r)return;worked=true;got=[...e.results].map(x=>x[0].transcript).join('');$('msg').textContent=got;
+    clearTimeout(r.dead);clearTimeout(r.quiet);r.quiet=setTimeout(done,e.results[e.results.length-1].isFinal?500:1700)};
+  r.onerror=e=>{if(rec!==r)return;/not-allowed|audio-capture/.test(e.error)?noMic():done()};
+  r.onend=()=>{if(rec===r)done()};r.dead=setTimeout(done,10000);
+  try{r.start();ui(true)}catch(e){noMic()}
+}
+$('mic').onclick=()=>{
+  talk++;const c=cur();
+  if(rec){live=false;halt();if(tts)speechSynthesis.cancel();$('msg').textContent='止めました。押すと、また話せます';return}
+  live=true;
+  if(st.opened&&c&&q!=='bought'){q='bought';return reply(c.name+'は、買えましたか？',true)}
+  if(tts){speechSynthesis.cancel();if(!unlocked&&st.voice){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}unlocked=true}
+  $('msg').textContent='どうぞ';start();
+};
+const quiet=f=>()=>{live=false;halt();f()};
+$('bought').onclick=quiet(()=>next(true));$('del').onclick=quiet(()=>drop(cur()));
+$('go').onclick=()=>{live=false;halt();talk++;if(tts)speechSynthesis.cancel();st.opened=true;save()};
+$('undo').onclick=quiet(undo);$('clear').onclick=quiet(clearAll);
+$('voice').onchange=e=>{st.voice=e.target.checked;if(!st.voice&&tts)speechSynthesis.cancel();save()};
+addEventListener('pageshow',()=>{live=false;halt();q='';const c=cur();if(st.opened&&c)$('msg').textContent='おかえりなさい。押すと、続きから始めます'});
+addEventListener('pagehide',()=>{live=false;halt();talk++;if(tts)speechSynthesis.cancel()});
+render();
+}
+</script>
+</body>
+</html>
