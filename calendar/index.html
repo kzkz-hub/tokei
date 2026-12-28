@@ -56,8 +56,8 @@ body{font-family:ClockHeavy,-apple-system,"Helvetica Neue",Helvetica,Arial,sans-
 function $(i){return document.getElementById(i);}
 var MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
 var DAY=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-/* 色＝曜日。平日は橙から緑へ、土曜は青、日曜は赤。祝日は日曜と同じ赤 */
-var COL=['#ff4a4a','#ff9d1f','#ffcb1a','#c3d62e','#5fcb55','#17b890','#3f7bff'];
+/* 色＝曜日（日〜土の順に書く）。月曜の青から日曜の赤へ、虹の順に並ぶ。祝日は日曜と同じ赤 */
+var COL=['#ff4a4a','#3f7bff','#17b890','#5fcb55','#c3d62e','#ffcb1a','#ff9d1f'];
 var stage=$('stage'),W=0,H=0,off=0,back=null,G=null;
 
 /* ---- 日本の祝日（現在の法律による計算。年が変わっても自動で出る） ---- */
@@ -155,12 +155,12 @@ $('tgl').onclick=function(){LC=!LC;try{localStorage.setItem('landClock',LC?'1':'
 /* 色＝曜日（日〜土。カレンダーと同じ並び）。同じ系統の4色を重ねる */
 var WEEK=[
  ['#ff3b3b','#ff7d6b','#e8265c','#ff9a80'],
- ['#ff7a12','#ffb03a','#ff5a2a','#ffc766'],
- ['#ffc400','#ffe35c','#f29a00','#ffeb8f'],
- ['#a9cf22','#dcec5a','#79bd3a','#ecf48c'],
- ['#2fb548','#8ae06a','#0b9560','#b4ee90'],
+ ['#2f6bff','#63acff','#5546ff','#93ccff'],
  ['#10b39c','#5ce6cf','#0a8fa6','#96f5e0'],
- ['#2f6bff','#63acff','#5546ff','#93ccff']
+ ['#2fb548','#8ae06a','#0b9560','#b4ee90'],
+ ['#a9cf22','#dcec5a','#79bd3a','#ecf48c'],
+ ['#ffc400','#ffe35c','#f29a00','#ffeb8f'],
+ ['#ff7a12','#ffb03a','#ff5a2a','#ffc766']
 ];
 var SS=0.15,SG=0.025,OV=0.13,FLIP=3000;
 var ck={on:false,size:0,vis:0,wd:[],mw:0},shown='',secShown='',geo=null,flipId=0;

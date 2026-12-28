@@ -115,12 +115,12 @@ var PALS=[
 /* 色＝曜日（日〜土。カレンダーと同じ並び）。同じ系統の4色を重ねる */
 var WEEK=[
  ['#ff3b3b','#ff7d6b','#e8265c','#ff9a80'],
- ['#ff7a12','#ffb03a','#ff5a2a','#ffc766'],
- ['#ffc400','#ffe35c','#f29a00','#ffeb8f'],
- ['#a9cf22','#dcec5a','#79bd3a','#ecf48c'],
- ['#2fb548','#8ae06a','#0b9560','#b4ee90'],
+ ['#2f6bff','#63acff','#5546ff','#93ccff'],
  ['#10b39c','#5ce6cf','#0a8fa6','#96f5e0'],
- ['#2f6bff','#63acff','#5546ff','#93ccff']
+ ['#2fb548','#8ae06a','#0b9560','#b4ee90'],
+ ['#a9cf22','#dcec5a','#79bd3a','#ecf48c'],
+ ['#ffc400','#ffe35c','#f29a00','#ffeb8f'],
+ ['#ff7a12','#ffb03a','#ff5a2a','#ffc766']
 ];
 /* iOS 9 以前には極太の文字がないので、その機種だけ書体を読み込む（heavy.woff） */
 var OLD=(function(){var m=/(?:iPad|iPhone|iPod).*? OS (\d+)_/.exec(navigator.userAgent);return !!m&&+m[1]<=9;})();
@@ -261,7 +261,7 @@ function drawTime(){
 /* ---- 日付 ---- */
 var lastDay='',lastMin=-1,dateSize=60;
 function drawDate(n){
- var g=n.getDay(),c=g===0?'#ff7a70':g===6?'#7fb0ff':'#fff';
+ var g=n.getDay(),c=g===0?'#ff7a70':g===6?'#ffb03a':'#fff';
  var D=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],O=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
  $('date').innerHTML='<div class="l"><span style="color:'+c+'">'+D[g]+'</span><span class="wd">'+O[n.getMonth()]+' '+n.getDate()+', '+n.getFullYear()+'</span></div>';
  /* 長い曜日の日も1行に収める */
