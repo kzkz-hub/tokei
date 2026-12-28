@@ -42,14 +42,29 @@ body{font-family:ClockHeavy,-apple-system,"Helvetica Neue",Helvetica,Arial,sans-
 #time .g b{position:absolute;left:0;width:100%;text-align:center;line-height:1;font-weight:inherit}
 #time .roll{overflow:hidden;-webkit-mask-image:-webkit-linear-gradient(top,transparent 0,#000 8%,#000 92%,transparent 100%);-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 8%,#000 92%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 8%,#000 92%,transparent 100%)}
 #time #sec{mix-blend-mode:normal;color:#fff}
+#paw{cursor:pointer}
+#paw svg{position:absolute}
+#panel{display:none;position:absolute;top:0;left:0;width:100%;height:100%;background:#000;overflow-y:scroll;-webkit-overflow-scrolling:touch;z-index:5}
+#inner{max-width:860px;margin:0 auto;padding:24px 16px 40px;padding-top:calc(24px + env(safe-area-inset-top))}
+#inner h2{font-size:24px;line-height:46px;margin:0 0 14px}
+#inner button{font-family:inherit;font-weight:900;font-size:17px;color:#fff;background:#222;border:2px solid #222;border-radius:0;margin:0 8px 8px 0;-webkit-appearance:none;appearance:none;vertical-align:top}
+#inner button.on{border-color:#fff}
+#inner #close{float:right;background:#fff;color:#000;border-color:#fff;min-height:46px;padding:6px 16px;margin:0}
+#pets{text-align:center}
+#pets button{width:31%;max-width:130px;padding:8px 0 7px;margin:0 1% 8px}
+#pets i{display:block;width:81px;height:54px;margin:0 auto 6px}
+#pets svg{display:block;width:100%;height:100%;overflow:visible}
+#pets small{font-size:12px;color:#bbb}
 #rabbit{display:none;position:absolute;top:0;left:0;pointer-events:none}
 #rabbit svg{display:block;width:100%;height:100%;overflow:visible}
 #safe{position:absolute;top:0;left:0;width:1px;height:0;height:env(safe-area-inset-top);visibility:hidden}
 </style>
 </head>
 <body>
-<div id="stage"><div id="month"></div><div id="tgl"></div><div id="grid"></div><div id="time"></div><div id="rabbit"></div></div>
+<div id="stage"><div id="month"></div><div id="tgl"></div><div id="grid"></div><div id="time"></div><div id="paw"></div><div id="rabbit"></div></div>
 <div id="safe"></div><div id="probe"></div>
+<div id="panel"><div id="inner"><button id="close">Done</button><h2>Animal</h2><div id="pets"></div></div></div>
+<script src="../pets.js?v=1"></script>
 <script>
 /* 古い iPad の Safari でも動くよう、あえて昔ながらの書き方にしています */
 (function(){
@@ -118,9 +133,11 @@ function draw(){
  var a=$('month');
  a.innerHTML=MON[m]+' <span>'+y+'</span>';a.style.left=x0+'px';a.style.top=top+'px';
  var L=!P&&LC,ib=Math.max(44,tf*1.1),ch=L?H*0.23:0,cw=L?Math.min(W*0.5,ch*3.5):0;
- fit(a,W-x0*2-(P?0:ib+cw),tf);
+ var pb=P?Math.max(40,W*0.1):ib;
+ fit(a,W-x0*2-(P?pb:ib*2+cw),tf);
  if(L){tf=Math.max(tf,ch-hf*0.35);a.style.top=(top+(tf-a.offsetHeight)/2)+'px';}
  toggle(!P,x0+a.offsetWidth+W*0.008,(L?top+tf/2:top+a.offsetHeight/2)-ib/2,ib);
+ paw(P?W-pb-x0*0.4:x0+a.offsetWidth+W*0.008+ib*0.85,(L?top+tf/2:top+a.offsetHeight/2)-pb/2,pb);
  var hy=top+tf*1.24,gy=hy+hf*1.3,sp=W*0.014,ln=Math.max(2,W*0.0022),tw=(W-sp-ln*5)/7,th;
  /* 縦のときは、下に時計の場所をとる */
  if(P)clockSize();
@@ -150,6 +167,25 @@ function toggle(on,x,y,b){
  t.left=x+'px';t.top=y+'px';t.width=t.height=b+'px';var q=b*0.5;
  e.innerHTML='<svg viewBox="0 0 24 24" style="left:'+(b-q)/2+'px;top:'+(b-q)/2+'px;width:'+q+'px;height:'+q+'px" fill="none" stroke="'+(LC?'#fff':'#8c8c8c')+'" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6.5V12L16 14.5"/>'+(LC?'':'<path d="M3 21L21 3"/>')+'</svg>';
 }
+/* 足あとの印。押すと動物を選べる */
+function paw(x,y,b){
+ var e=$('paw'),t=e.style,q=b*0.52;t.left=x+'px';t.top=y+'px';t.width=t.height=b+'px';
+ e.innerHTML='<svg viewBox="0 0 24 24" style="left:'+(b-q)/2+'px;top:'+(b-q)/2+'px;width:'+q+'px;height:'+q+'px" fill="#8c8c8c"><ellipse cx="4" cy="11" rx="2.500" ry="3.300"/><ellipse cx="9" cy="5.500" rx="2.600" ry="3.600"/><ellipse cx="15" cy="5.500" rx="2.600" ry="3.600"/><ellipse cx="20" cy="11" rx="2.500" ry="3.300"/><path d="M12 11C15 11 18.500 15 18.500 18C18.500 21 16 21.500 12 20.500C8 21.500 5.500 21 5.500 18C5.500 15 9 11 12 11Z"/></svg>';
+}
+var pbs=[];
+$('paw').onclick=function(){
+ var i;
+ if(!pbs.length)for(i=0;i<PETS.list.length;i++)(function(p){
+  var b=document.createElement('button');b.innerHTML='<i></i><small>'+p[1]+'</small>';$('pets').appendChild(b);PETS.make(b.firstChild,p[0]);pbs.push(b);
+  b.onclick=function(){
+   pid=p[0];try{localStorage.setItem('calPet',pid);}catch(e){}
+   $('panel').style.display='none';off=0;drawPet();draw();setTimeout(function(){if(!busy)jump();},250);
+  };
+ })(PETS.list[i]);
+ for(i=0;i<pbs.length;i++)pbs[i].className=PETS.list[i][0]===pid?'on':'';
+ $('panel').style.display='block';
+};
+$('close').onclick=function(){$('panel').style.display='none';};
 $('tgl').onclick=function(){LC=!LC;try{localStorage.setItem('landClock',LC?'1':'0');}catch(e){}busy=false;draw();};
 /* ---- 縦画面だけの時計（壁の時計と同じ、色の重なる数字） ---- */
 /* 色＝曜日（日〜土。カレンダーと同じ並び）。同じ系統の4色を重ねる */
@@ -234,75 +270,22 @@ function drawTime(){
  if(s!==secShown&&$('sec')){secShown=s;$('sec').innerHTML=s;}
 }
 /* ---- うさぎは今日のマスに座る ---- */
-/* おうちのうさぎ：灰茶の毛、首のオレンジ、ベージュの胸、白い足先。
-   「しゃがむ」「跳ぶ」の2つの姿を同じ点の並びで持ち、間を滑らかにつなぐ */
-var PET={
- body:[[56,128,52,86,84,56,128,56,166,56,198,76,204,108,208,134,198,158,174,166,142,172,100,174,82,170,64,164,58,146,56,128],
-       [60,116,58,84,96,58,142,58,180,58,212,66,224,88,232,108,216,126,186,130,152,136,110,142,88,140,70,138,62,130,60,116]],
- hind:[[114,106,140,112,150,140,136,164,143,165,149,169,149,175,149,184,140,184,128,184,110,185,92,185,78,183,54,174,62,106,114,106],
-       [120,90,136,110,124,130,104,136,70,150,42,161,14,162,-1,161,-1,147,10,143,34,135,50,124,62,112,76,94,100,84,120,90]],
- fore:[[184,108,200,120,200,148,198,166,209,167,211,184,199,184,190,185,180,185,175,182,170,160,164,116,184,108],
-       [196,98,216,102,238,114,264,126,275,132,272,145,259,144,232,142,204,136,182,128,172,116,180,98,196,98]]
-};
-function shape(n,k){
- var a=PET[n][0],b=PET[n][1],d='M',i;
- for(i=0;i<a.length;i+=2){
-  if(i)d+=(i-2)%6===0?'C':' ';
-  d+=(a[i]+(b[i]-a[i])*k).toFixed(1)+' '+(a[i+1]+(b[i+1]-a[i+1])*k).toFixed(1);
- }
- return d+'Z';
-}
-var FUR='#94867d',FAR='#74685f',TAN='#cda578',ORG='#cf9355',CRM='#f6ead6',PNK='#e3a3a0';
-var EAR='M-24 -28C-42 -52 -46 -80 -32 -86C-15 -88 -4 -58 -2 -33Z',EARIN='M-21 -36C-33 -54 -37 -73 -30 -78C-20 -76 -12 -56 -10 -38Z',
- HEAD='M-37 6C-37 -22 -15 -39 8 -37C28 -35 43 -18 50 2C55 16 47 28 30 32C8 37 -37 37 -37 6Z';
-$('rabbit').innerHTML='<svg viewBox="0 -12 300 200"><defs><clipPath id="pc"><path id="pcb"/></clipPath></defs><g id="rb" stroke-linejoin="round">'+
- /* 外側の黒い縁 */
- '<g id="pk" fill="#000" stroke="#000" stroke-width="12"><path id="k1" transform="translate(14 -3)"/><path id="k2" transform="translate(13 -3)"/><circle id="k3" r="12"/><path id="k4"/><path id="k5"/><path id="k6"/>'+
- '<g class="hd"><path class="e2" d="'+EAR+'"/><path class="e1" d="'+EAR+'"/><path d="'+HEAD+'"/></g></g>'+
- '<path id="f1" transform="translate(14 -3)" fill="'+FAR+'"/><path id="f2" transform="translate(13 -3)" fill="'+FAR+'"/>'+
- '<circle id="f3" r="12" fill="'+CRM+'"/><path id="f4" fill="'+FUR+'"/>'+
- '<g clip-path="url(#pc)"><ellipse id="bl" rx="62" ry="16" fill="'+TAN+'"/><ellipse id="ch" rx="26" ry="34" fill="'+TAN+'"/><ellipse id="np" rx="30" ry="22" fill="'+ORG+'"/></g>'+
- '<path id="f5" fill="'+FUR+'" stroke="#74685f" stroke-width="2"/><path id="f6" fill="'+TAN+'"/>'+
- '<ellipse id="t1" rx="15" ry="7.5" fill="'+CRM+'"/><ellipse id="t2" rx="11" ry="7" fill="'+CRM+'"/>'+
- '<g class="hd"><g class="e2"><path d="'+EAR+'" fill="'+FAR+'"/></g><g class="e1"><path d="'+EAR+'" fill="'+FUR+'"/><path d="'+EARIN+'" fill="'+PNK+'"/></g>'+
- '<path d="'+HEAD+'" fill="'+FUR+'"/><path d="M8 34C16 22 36 24 51 12C52 24 44 29 30 32C22 34 14 35 8 34Z" fill="'+CRM+'"/>'+
- '<path d="M34 -20C43 -10 50 0 51 8C48 16 38 18 32 12C27 4 28 -10 34 -20Z" fill="'+TAN+'"/>'+
- '<ellipse cx="11" cy="-7" rx="14" ry="13" fill="'+TAN+'"/><g id="ey"><circle cx="12" cy="-7" r="9" fill="#17120f"/><circle cx="15" cy="-10.5" r="2.8" fill="#fff"/><circle cx="9.5" cy="-4" r="1.3" fill="#fff"/></g>'+
- '<ellipse id="ns" cx="49.5" cy="4" rx="3.6" ry="3" fill="#c9767a"/>'+
- '<g stroke="#f6ead6" stroke-width="1.2" stroke-linecap="round" fill="none"><path d="M36 14C28 17 20 24 14 32M38 17C33 21 28 29 25 38M35 11C26 12 16 16 8 21"/></g></g>'+
- '</g></svg>';
-function each(c,f){var a=$('rabbit').querySelectorAll(c),i;for(i=0;i<a.length;i++)f(a[i]);}
-/* k:0しゃがむ〜1跳ぶ ／ nod:首の動き ／ wig:耳の動き ／ blink:まばたき */
-function pose(k,nod,wig,blink){
- function m(a,b){return (a+(b-a)*k).toFixed(1);}
- function at(id,x0,y0,x1,y1){var e=$(id);e.setAttribute('cx',m(x0,x1));e.setAttribute('cy',m(y0,y1));}
- var b=shape('body',k),h=shape('hind',k),f=shape('fore',k);
- $('k1').setAttribute('d',h);$('f1').setAttribute('d',h);$('k5').setAttribute('d',h);$('f5').setAttribute('d',h);
- $('k2').setAttribute('d',f);$('f2').setAttribute('d',f);$('k6').setAttribute('d',f);$('f6').setAttribute('d',f);
- $('k4').setAttribute('d',b);$('f4').setAttribute('d',b);$('pcb').setAttribute('d',b);
- at('k3',52,150,54,102);at('f3',52,150,54,102);
- at('bl',130,176,150,142);at('ch',196,134,212,116);at('np',178,82,196,74);
- at('t1',134,177,14,153);at('t2',197,177,261,136);
- var hd='translate('+m(214,234)+' '+(82-4*k+nod).toFixed(1)+') rotate('+(nod*1.5+6*k).toFixed(1)+')';
- each('.hd',function(e){e.setAttribute('transform',hd);});
- each('.e1',function(e){e.setAttribute('transform','rotate('+(-34*k+wig).toFixed(1)+' -12 -30)');});
- each('.e2',function(e){e.setAttribute('transform','translate(13 -2) rotate('+(14-34*k-wig*0.6).toFixed(1)+' -12 -30)');});
- $('ey').setAttribute('transform','translate(0 -7) scale(1 '+(blink?0.12:1)+') translate(0 7)');
- $('ns').setAttribute('cy',(4+nod*0.5).toFixed(1));
-}
-
+/* 絵は pets.js。選んだ動物は端末ごとに覚える */
+var pid='rabbit',pet;try{pid=localStorage.getItem('calPet')||pid;}catch(e){}
+function drawPet(){pet=PETS.make($('rabbit'),pid);}
+drawPet();
 var busy=false,rx=0,ry=0;
 var raf=window.requestAnimationFrame||window.webkitRequestAnimationFrame||function(f){setTimeout(function(){f(new Date().getTime());},33);};
 /* 白いマスの上のふちに座る（数字を隠さない） */
 function size(){return Math.min(G.tw*0.54,G.th*0.75);}
 function home(){var w=size();return[G.x+G.tw-w*1.0,G.y-w*200/300*0.965];}
 function at(x,y){var m='translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0)',s=$('rabbit').style;s.webkitTransform=m;s.transform=m;}
-function flat(){$('rb').setAttribute('transform','');}
+function flat(){pet.root('');}
 function seat(){
  var s=$('rabbit').style;
  if(off||!G){s.display='none';return;}
  var w=size(),p=home();s.width=w+'px';s.height=w*200/300+'px';s.display='block';
- if(busy)return;rx=p[0];ry=p[1];at(rx,ry);pose(0,0,0,false);flat();
+ if(busy)return;rx=p[0];ry=p[1];at(rx,ry);pet.pose(0,0,0,false);flat();
 }
 /* 鼻をひくひく、耳をぴくっ、まばたき */
 function twitch(){
@@ -310,7 +293,7 @@ function twitch(){
  raf(function f(t){
   if(t0===null)t0=t;var c=(t-t0)/1000;
   if(c>=2.6){busy=false;seat();return;}
-  pose(0,c>0.3&&c<2.3?Math.sin(c*26)*0.9:0,c>0.7&&c<1.2?Math.sin((c-0.7)*Math.PI*8)*9:c>1.8&&c<2.1?Math.sin((c-1.8)*Math.PI*10)*7:0,(c>0.45&&c<0.57)||(c>1.5&&c<1.62));
+  pet.pose(0,c>0.3&&c<2.3?Math.sin(c*26)*0.9:0,c>0.7&&c<1.2?Math.sin((c-0.7)*Math.PI*8)*9:c>1.8&&c<2.1?Math.sin((c-1.8)*Math.PI*10)*7:0,(c>0.45&&c<0.57)||(c>1.5&&c<1.62));
   raf(f);
  });
 }
@@ -322,8 +305,8 @@ function hopTo(x1,y1,n,ms,high,end){
   if(p>=1||off){busy=false;seat();if(end)end();return;}
   var u=p*n,i=Math.floor(u),q=u-i,g=0.28,air=q<g?0:(q-g)/(1-g),e=(i+air)/n,k=air?Math.min(1,Math.sin(Math.PI*air)*1.6):0;
   at(x0+(x1-x0)*e,y0+(y1-y0)*e-high*4*air*(1-air));
-  pose(k*0.9,0,0,false);
-  $('rb').setAttribute('transform',(flip?'translate(300 0) scale(-1 1) ':'')+'translate(150 184) scale(1 '+(air||!q?1:1-0.09*Math.sin(Math.PI*q/g)).toFixed(3)+') translate(0 -84) rotate('+((air?-16+30*air:0)*k).toFixed(1)+') translate(-150 -100)');
+  pet.pose(k*0.9,0,0,false);
+  pet.root((flip?'translate(300 0) scale(-1 1) ':'')+'translate(150 184) scale(1 '+(air||!q?1:1-0.09*Math.sin(Math.PI*q/g)).toFixed(3)+') translate(0 -84) rotate('+((air?-16+30*air:0)*k).toFixed(1)+') translate(-150 -100)');
   raf(f);
  });
 }
@@ -333,7 +316,7 @@ function go(k){off=k===0?0:off+k;clearTimeout(back);if(off)back=setTimeout(funct
 $('month').onclick=function(){go(0);};
 var sx=null,sy=0;
 document.addEventListener('touchstart',function(e){var t=e.touches[0];sx=e.touches.length===1?t.clientX:null;sy=t.clientY;},false);
-document.addEventListener('touchend',function(e){if(sx===null)return;var t=e.changedTouches[0],d=t.clientX-sx;sx=null;if(Math.abs(d)>W*0.12&&Math.abs(d)>Math.abs(t.clientY-sy))go(d<0?1:-1);},false);
+document.addEventListener('touchend',function(e){if(sx===null||$('panel').style.display==='block')return;var t=e.changedTouches[0],d=t.clientX-sx;sx=null;if(Math.abs(d)>W*0.12&&Math.abs(d)>Math.abs(t.clientY-sy))go(d<0?1:-1);},false);
 document.addEventListener('keydown',function(e){if(e.keyCode===37)go(-1);if(e.keyCode===39)go(1);},false);
 $('grid').onclick=function(){if(!off)jump();};
 /* ---- 毎分の更新 ---- */
@@ -361,7 +344,7 @@ window.addEventListener('orientationchange',function(){setTimeout(draw,400);});
 if(PC){
  /* マウスのホイールで前後の月へ */
  var wheelAt=0;
- document.addEventListener('wheel',function(e){var t=new Date().getTime(),d=e.deltaY||e.deltaX;if(e.ctrlKey||Math.abs(d)<4||t-wheelAt<350)return;wheelAt=t;go(d>0?1:-1);},false);
+ document.addEventListener('wheel',function(e){var t=new Date().getTime(),d=e.deltaY||e.deltaX;if($('panel').style.display==='block'||e.ctrlKey||Math.abs(d)<4||t-wheelAt<350)return;wheelAt=t;go(d>0?1:-1);},false);
  /* アプリとして最初に開いたときだけ、iPhone ぐらいの窓にして右上へ置く。あとは自分で決めた大きさのまま */
  try{
   if(window.matchMedia('(display-mode: standalone)').matches&&!localStorage.getItem('pcWindow')){
