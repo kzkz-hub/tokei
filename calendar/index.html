@@ -10,6 +10,15 @@
 <meta name="apple-mobile-web-app-title" content="Calendar">
 <link rel="apple-touch-icon" sizes="180x180" href="icon.png">
 <link rel="icon" href="icon.png">
+<script>
+/* パソコン用：アプリとして入れられるようにする（iPhone・iPad・Android には影響しない） */
+var PC=/Windows|Macintosh|X11|CrOS/.test(navigator.userAgent)&&!/iPhone|iPad|iPod|Android/.test(navigator.userAgent)&&!(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+if(PC)(function(){
+ var h=document.getElementsByTagName('head')[0],l=document.createElement('link'),m=document.createElement('meta');
+ l.rel='manifest';l.href='manifest.json';h.appendChild(l);
+ m.name='theme-color';m.content='#000000';h.appendChild(m);
+})();
+</script>
 <meta name="format-detection" content="telephone=no,date=no">
 <style>
 @font-face{font-family:ClockHeavy;font-weight:900;src:url(../heavy.woff) format("woff")}
@@ -343,11 +352,25 @@ function tick(){
  lastHour=h;
 }
 function loop(){drawTime();tick();setTimeout(loop,1000-new Date().getTime()%1000+5);}
-function awake(){try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(){},function(){});}catch(e){}}
+function awake(){if(PC)return; /* パソコンの省電力をじゃましない */
+ try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(){},function(){});}catch(e){}}
 document.addEventListener('visibilitychange',function(){if(!document.hidden){awake();busy=false;lastMin=-1;tick();}});
 document.addEventListener('click',awake,false);
 window.addEventListener('resize',function(){busy=false;draw();});
 window.addEventListener('orientationchange',function(){setTimeout(draw,400);});
+if(PC){
+ /* マウスのホイールで前後の月へ */
+ var wheelAt=0;
+ document.addEventListener('wheel',function(e){var t=new Date().getTime(),d=e.deltaY||e.deltaX;if(e.ctrlKey||Math.abs(d)<4||t-wheelAt<350)return;wheelAt=t;go(d>0?1:-1);},false);
+ /* アプリとして最初に開いたときだけ、iPhone ぐらいの窓にして右上へ置く。あとは自分で決めた大きさのまま */
+ try{
+  if(window.matchMedia('(display-mode: standalone)').matches&&!localStorage.getItem('pcWindow')){
+   localStorage.setItem('pcWindow','1');
+   var ph=Math.min(760,screen.availHeight-40),pw=Math.round(ph*0.48);
+   window.resizeTo(pw,ph);window.moveTo((screen.availLeft||0)+screen.availWidth-pw-20,(screen.availTop||0)+20);
+  }
+ }catch(e){}
+}
 draw();awake();loop();
 /* 書体が届いたら並べ直す */
 {var q=[150,600,1500,4000,10000],z;for(z=0;z<q.length;z++)setTimeout(draw,q[z]);}
