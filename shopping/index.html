@@ -188,28 +188,43 @@ function speak(text,then){
 
 /* ---- 声を聞く ---- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null,live=false,worked=false;
+// iPhoneは、前の聞き取りが閉じきる前に次を始めると反応しなくなる。必ず閉じるのを待ってから始める
+let rec=null,live=false,worked=false,started=false,closing=null,waiting=null,timer=0;
 function ui(on){$('mic').classList.toggle('on',on);$('state').textContent=on?'聞いています':''}
-function halt(){const r=rec;rec=null;ui(false);if(r){clearTimeout(r.quiet);clearTimeout(r.dead);try{r.abort()}catch(e){}}}
+function pump(){if(waiting&&!closing&&!timer){const f=waiting;waiting=null;f()}}
+function halt(){
+  const r=rec;rec=null;waiting=null;clearTimeout(timer);timer=0;ui(false);if(!r)return;
+  clearTimeout(r.quiet);clearTimeout(r.dead);if(r.ended)return;
+  const free=()=>{if(closing===r){closing=null;pump()}};
+  closing=r;r.onend=free;setTimeout(free,1200);try{r.abort()}catch(e){free()}
+}
 function noMic(){halt();live=false;
   reply(worked?'画面の上のほうを押して、話してください':navigator.standalone?'この開き方ではマイクが使えないようです。Safariで開いてください':'マイクが使えません。Safariで開いて、マイクを許可してください',false)}
-function start(){
+function start(delay=0,again=false){
   if(!SR)return noMic();
-  halt();const r=new SR();rec=r;let got='';r.lang='ja-JP';r.interimResults=true;r.continuous=false;
+  halt();waiting=()=>listen(again);
+  if(delay)timer=setTimeout(()=>{timer=0;pump()},delay);else pump();
+}
+function listen(again){
+  const r=new SR();rec=r;let got='';r.lang='ja-JP';r.interimResults=true;r.continuous=false;
   const done=()=>{if(rec!==r)return;const x=got;halt();if(x.trim())handle(x);else{live=false;reply('聞き取れませんでした。画面の上のほうを押して、話してください',false)}};
+  const retry=()=>{if(rec===r)again?done():start(300,true)};
+  r.onstart=()=>{if(rec!==r)return;r.on=started=true;ui(true);clearTimeout(r.dead);r.dead=setTimeout(done,10000)};
   r.onresult=e=>{if(rec!==r)return;worked=true;got=[...e.results].map(x=>x[0].transcript).join('');$('msg').textContent=got;
     clearTimeout(r.dead);clearTimeout(r.quiet);r.quiet=setTimeout(done,e.results[e.results.length-1].isFinal?500:1700)};
-  r.onerror=e=>{if(rec!==r)return;/not-allowed|audio-capture/.test(e.error)?noMic():done()};
-  r.onend=()=>{if(rec===r)done()};r.dead=setTimeout(done,10000);
-  try{r.start();ui(true)}catch(e){noMic()}
+  r.onerror=e=>{if(rec!==r)return;/not-allowed|audio-capture/.test(e.error)?noMic():e.error==='aborted'&&!got?retry():done()};
+  r.onend=()=>{r.ended=true;if(rec===r)r.on?done():retry()};
+  // 許可の画面が出ている間は待つ。一度使えたあとで始まらないときは、やり直す
+  if(started)r.dead=setTimeout(retry,2500);
+  try{r.start()}catch(e){r.ended=true;again?noMic():retry()}
 }
 $('mic').onclick=()=>{
   talk++;const c=cur();
-  if(rec){live=false;halt();if(tts)speechSynthesis.cancel();$('msg').textContent='止めました。押すと、また話せます';return}
-  live=true;
+  if(rec||waiting){live=false;halt();if(tts)speechSynthesis.cancel();$('msg').textContent='止めました。押すと、また話せます';return}
+  live=true;const talking=tts&&speechSynthesis.speaking;
   if(st.opened&&c&&q!=='bought'){q='bought';return reply(c.name+'は、買えましたか？',true)}
   if(tts){speechSynthesis.cancel();if(!unlocked&&st.voice){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}unlocked=true}
-  $('msg').textContent='どうぞ';start();
+  $('msg').textContent='どうぞ';start(talking?250:0);
 };
 const quiet=f=>()=>{live=false;halt();f()};
 $('bought').onclick=quiet(()=>next(true));$('del').onclick=quiet(()=>drop(cur()));
