@@ -64,7 +64,7 @@ body{font-family:ClockHeavy,-apple-system,"Helvetica Neue",Helvetica,Arial,sans-
 <div id="stage"><div id="month"></div><div id="tgl"></div><div id="grid"></div><div id="time"></div><div id="paw"></div><div id="rabbit"></div></div>
 <div id="safe"></div><div id="probe"></div>
 <div id="panel"><div id="inner"><button id="close">Done</button><h2>Animal</h2><div id="pets"></div></div></div>
-<script src="../pets.js?v=1"></script>
+<script src="../pets.js?v=3"></script>
 <script>
 /* 古い iPad の Safari でも動くよう、あえて昔ながらの書き方にしています */
 (function(){
@@ -310,7 +310,21 @@ function hopTo(x1,y1,n,ms,high,end){
   raf(f);
  });
 }
-function jump(){hopTo(rx,ry,3,900,G.th*0.45,twitch);}
+/* カメ・ぶた・イグアナなどは、跳ばずに歩く */
+function walkTo(x1,y1,ms,end){
+ if(busy)return;busy=true;var x0=rx,y0=ry,t0=null,flip=x1<x0-2;
+ raf(function f(t){
+  if(t0===null)t0=t;var p=(t-t0)/ms;
+  if(p>=1||off){rx=x1;ry=y1;busy=false;if(end&&!off)end();else seat();return;}
+  var ph=(t-t0)/1000*pet.walk.w,am=Math.min(1,p*8,(1-p)*8);
+  at(x0+(x1-x0)*p,y0+(y1-y0)*p);
+  pet.pose(0,Math.sin(ph)*2.2*am,0,false,ph,am);pet.root(flip?'translate(300 0) scale(-1 1)':'');
+  raf(f);
+ });
+}
+/* 今日のマスの上を、行って帰ってくる */
+function stroll(){var x=rx,y=ry,ms=pet.walk.one*1.3;walkTo(x-G.tw*0.42,y,ms,function(){walkTo(x,y,ms,twitch);});}
+function jump(){if(pet.walk){if(!busy)stroll();return;}hopTo(rx,ry,3,900,G.th*0.45,twitch);}
 /* ---- 月の移動（30秒たつと今月に戻る） ---- */
 function go(k){off=k===0?0:off+k;clearTimeout(back);if(off)back=setTimeout(function(){off=0;draw();},30000);draw();}
 $('month').onclick=function(){go(0);};
@@ -329,7 +343,8 @@ function tick(){
  stage.style.webkitTransform=t;stage.style.transform=t;
  if(d!==lastDay){ /* 日付が変わったら、うさぎが次のマスへ跳び移る */
   lastDay=d;off=0;var x=rx,y=ry;busy=false;draw();var p=home();rx=x;ry=y;at(x,y);
-  hopTo(p[0],p[1],Math.abs(p[0]-x)>G.tw*2?5:2,900,G.th*0.4,twitch);
+  if(pet.walk)walkTo(p[0],p[1],pet.walk.one*2.2,twitch);
+  else hopTo(p[0],p[1],Math.abs(p[0]-x)>G.tw*2?5:2,900,G.th*0.4,twitch);
  }else if(h!==lastHour&&n.getMinutes()===0)jump();
  else twitch();
  lastHour=h;

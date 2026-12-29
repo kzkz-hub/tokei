@@ -90,7 +90,7 @@ button.on{border-color:#fff}
   <button id="h24">24-hour</button><button id="h12">12-hour</button><button id="colon">Show colon</button><button id="dim">Dim at night (11 pm – 6 am)</button>
   <div id="credit">Weather data: <a href="https://open-meteo.com/" target="_blank">Open-Meteo.com</a></div>
 </div></div>
-<script src="pets.js?v=1"></script>
+<script src="pets.js?v=3"></script>
 <script>
 /* 古い iPad の Safari でも動くよう、あえて昔ながらの書き方にしています */
 (function(){
@@ -449,7 +449,7 @@ function drawPet(){pet=PETS.make($('rabbit'),S.pet);}
 var running=false,redraw=false;
 function hop(){
  if(running)return;running=true;
- var r=$('rabbit'),w=Math.min(W*0.33,vis*1.15),h=w*200/300,hops=5,ONE=1500,REST=2600,STOP=3,T=ONE*hops+REST,t0=null;
+ var r=$('rabbit'),w=Math.min(W*0.33,vis*1.15),h=w*200/300,hops=5,ONE=pet.walk?pet.walk.one:1500,REST=2600,STOP=3,T=ONE*hops+REST,t0=null;
  var ground=base-h*0.98,high=vis*0.55,raf=window.requestAnimationFrame||window.webkitRequestAnimationFrame||function(f){setTimeout(function(){f(new Date().getTime());},33);};
  r.style.width=w+'px';r.style.height=h+'px';r.style.opacity=stage.style.opacity||1;
  function step(t){
@@ -463,6 +463,13 @@ function hop(){
    wig=(c>0.7&&c<1.2)?Math.sin((c-0.7)*Math.PI*8)*9:(c>1.8&&c<2.1?Math.sin((c-1.8)*Math.PI*10)*7:0);
    blink=(c>0.45&&c<0.57)||(c>1.5&&c<1.62);
   }else u=(rest<0?e:e-REST)/ONE;
+  if(pet.walk){ /* カメ・ぶた・イグアナなどは、跳ばずに歩く */
+   var am=rest<0?Math.min(1,-rest/300):rest>=REST?Math.min(1,(rest-REST)/300):0,ph=u*ONE/1000*pet.walk.w,wx=-w+(W+w)*u/hops,wm='translate3d('+wx.toFixed(1)+'px,'+ground.toFixed(1)+'px,0)';
+   r.style.webkitTransform=wm;r.style.transform=wm;r.style.display='block';
+   pet.pose(0,am?Math.sin(ph)*2.2*am:nod,0,blink,ph,am);
+   pet.root('translate(0 '+(-Math.abs(Math.sin(ph))*2*am).toFixed(1)+') rotate('+(Math.sin(ph)*0.9*am).toFixed(2)+' 150 170)');
+   raf(step);return;
+  }
   var i=Math.floor(u),q=u-i,g=0.26,air=q<g?0:(q-g)/(1-g);
   var x=-w+(W+w)*(i+air)/hops,y=ground-high*4*air*(1-air);
   var k=air?Math.min(1,Math.sin(Math.PI*air)*1.6):0,sq=air||!q?1:1-0.09*Math.sin(Math.PI*q/g),tilt=(air?-18+34*air:0)*k;
