@@ -64,7 +64,7 @@ body{font-family:ClockHeavy,-apple-system,"Helvetica Neue",Helvetica,Arial,sans-
 <div id="stage"><div id="month"></div><div id="tgl"></div><div id="grid"></div><div id="time"></div><div id="paw"></div><div id="rabbit"></div></div>
 <div id="safe"></div><div id="probe"></div>
 <div id="panel"><div id="inner"><button id="close">Done</button><h2>Animal</h2><div id="pets"></div><div id="kin"></div></div></div>
-<script src="../pets.js?v=6"></script>
+<script src="../pets.js?v=7"></script>
 <script src="../party.js?v=1"></script>
 <script>
 /* 古い iPad の Safari でも動くよう、あえて昔ながらの書き方にしています */
@@ -189,14 +189,15 @@ function paw(x,y,b){
 var pbs=[];
 $('paw').onclick=function(){
  var i;
- if(!pbs.length)for(i=0;i<PETS.list.length;i++)(function(p){
-  var b=document.createElement('button');b.innerHTML='<i></i><small>'+p[1]+'</small>';$('pets').appendChild(b);PETS.thumb(b.firstChild,p[0]);pbs.push(b);
+ var l=[['random','Random']].concat(PETS.list);
+ if(!pbs.length)for(i=0;i<l.length;i++)(function(p){
+  var b=document.createElement('button');b.innerHTML='<i></i><small>'+p[1]+'</small>';$('pets').appendChild(b);if(p[0]==='random')PETS.dice(b.firstChild);else PETS.thumb(b.firstChild,p[0]);pbs.push(b);
   b.onclick=function(){
    pid=p[0];try{localStorage.setItem('calPet',pid);}catch(e){}
    $('panel').style.display='none';off=0;drawPet();draw();setTimeout(function(){if(!busy)jump();},250);
   };
- })(PETS.list[i]);
- for(i=0;i<pbs.length;i++)pbs[i].className=PETS.list[i][0]===pid?'on':'';
+ })(l[i]);
+ for(i=0;i<pbs.length;i++)pbs[i].className=l[i][0]===pid?'on':'';
  $('panel').style.display='block';
 };
 $('close').onclick=function(){$('panel').style.display='none';};
@@ -288,7 +289,12 @@ function drawTime(){
 /* ---- うさぎは今日のマスに座る ---- */
 /* 絵は pets.js。選んだ動物は端末ごとに覚える */
 var pid='rabbit',pet;try{pid=localStorage.getItem('calPet')||pid;}catch(e){}
-function drawPet(){pet=PETS.make($('rabbit'),pid);}
+/* ランダム：跳ねるたびに次の動物へ。nxt は先に読み込んである次の動物 */
+var cur,nxt=null;
+function drawPet(){
+ if(pid!=='random')cur=pid;else{cur=nxt||PETS.pick();nxt=PETS.pick(cur);PETS.preload(nxt);}
+ pet=PETS.make($('rabbit'),cur);
+}
 drawPet();
 var busy=false,rx=0,ry=0;
 var raf=window.requestAnimationFrame||window.webkitRequestAnimationFrame||function(f){setTimeout(function(){f(new Date().getTime());},33);};
@@ -357,7 +363,9 @@ function circle(){
  var x=rx,y=ry,d=G.tw*2.2,far=x-d<0?Math.min(x+d,W-G.tw*0.6):x-d,hi=Math.max(y-G.th*1.3,4);
  flyTo(far,hi,1700,G.th*0.15,function(){flyTo(x,y,1900,G.th*0.25,twitch);});
 }
-function jump(){if(pet.fly){if(!busy)circle();return;}if(pet.walk){if(!busy)stroll();return;}hopTo(rx,ry,3,900,G.th*0.45,twitch);}
+function jump(){
+ if(busy)return;if(pid==='random')drawPet();
+ if(pet.fly){if(!busy)circle();return;}if(pet.walk){if(!busy)stroll();return;}hopTo(rx,ry,3,900,G.th*0.45,twitch);}
 /* ---- 月の移動（30秒たつと今月に戻る） ---- */
 function go(k){off=k===0?0:off+k;clearTimeout(back);if(off)back=setTimeout(function(){off=0;draw();},30000);draw();}
 $('month').onclick=function(){go(0);};

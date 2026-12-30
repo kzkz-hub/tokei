@@ -34,7 +34,22 @@ function make(box,id){
 function thumb(box,id){
  box.innerHTML='<svg viewBox="0 -12 300 200" xmlns:xlink="http://www.w3.org/1999/xlink"><image x="'+X+'" y="'+Y+'" width="'+W+'" height="'+H+'" preserveAspectRatio="none" xlink:href="'+BASE+id+'-s'+V+'"/></svg>';
 }
-window.PETS={make:make,thumb:thumb,list:[
+/* 「ランダム」の印（さいころ） */
+function dice(box){
+ function die(x,y,r,f,dots){var o='<g transform="translate('+x+' '+y+') rotate('+r+')"><rect x="-44" y="-44" width="88" height="88" rx="17" fill="'+f+'"/>',i;
+  for(i=0;i<dots.length;i+=2)o+='<circle cx="'+dots[i]*23+'" cy="'+dots[i+1]*23+'" r="9.500" fill="#fff"/>';return o+'</g>';}
+ box.innerHTML='<svg viewBox="0 -12 300 200">'+die(104,86,-14,'#3f7bff',[-1,-1,1,1,0,0])+die(202,104,13,'#ff4a4a',[-1,-1,1,-1,-1,1,1,1,0,0])+'</svg>';
+}
+/* ランダム：30種類をよく混ぜて順に出す。ひと回りするまで同じ動物は出ない */
+var bag=[];
+function pick(prev){
+ var i,j,t,l=window.PETS.list;
+ if(!bag.length){for(i=0;i<l.length;i++)bag.push(l[i][0]);for(i=bag.length-1;i>0;i--){j=Math.floor(Math.random()*(i+1));t=bag[i];bag[i]=bag[j];bag[j]=t;}if(bag[bag.length-1]===prev)bag.unshift(bag.pop());}
+ return bag.pop();
+}
+/* 次に出る動物の絵を先に読み込んでおく */
+function preload(id){var m=new Image();m.src=BASE+id+V;return m;}
+window.PETS={make:make,thumb:thumb,dice:dice,pick:pick,preload:preload,list:[
  ['rabbit','Rabbit'],
  ['shiba','Shiba'],['poodle','Poodle'],['dachs','Dachshund'],['chihua','Chihuahua'],['corgi','Corgi'],['golden','Golden'],['french','French bulldog'],
  ['tabby','Orange cat'],['hachi','Tuxedo cat'],['mike','Calico cat'],['kuro','Black cat'],['kiji','Brown tabby'],['siam','Siamese'],

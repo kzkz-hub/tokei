@@ -91,7 +91,7 @@ button.on{border-color:#fff}
   <button id="h24">24-hour</button><button id="h12">12-hour</button><button id="colon">Show colon</button><button id="dim">Dim at night (11 pm – 6 am)</button>
   <div id="credit">Weather data: <a href="https://open-meteo.com/" target="_blank">Open-Meteo.com</a></div>
 </div></div>
-<script src="pets.js?v=6"></script>
+<script src="pets.js?v=7"></script>
 <script src="party.js?v=1"></script>
 <script>
 /* 古い iPad の Safari でも動くよう、あえて昔ながらの書き方にしています */
@@ -376,8 +376,10 @@ function getWeather(){
 /* ---- 時報の音（iPad の決まりで、開いてから一度タップすると鳴るようになる） ---- */
 /* 動物ごとの音声（時報＋鳴き声）。イグアナとカメは鳴かないので時報だけ */
 var MUTE={iguana:1,turtle:1};
-function voiced(){return S.bunny&&!MUTE[S.pet];}
-function src(){return S.pet==='rabbit'||MUTE[S.pet]?'jihou-low.mp3?v=3':'voice/'+S.pet+'.mp3?v=1';}
+/* cur：いま出番の動物。「ランダム」のときは、跳ね終わるたびに次の動物へ替わる */
+var cur=S.pet==='random'?PETS.pick():S.pet;
+function voiced(){return S.bunny&&!MUTE[cur];}
+function src(){return cur==='rabbit'||MUTE[cur]?'jihou-low.mp3?v=3':'voice/'+cur+'.mp3?v=1';}
 var ac=null,snd=null,tapped=false,buf=null,asked=false,spare=false;
 /* 音声ファイルで鳴らす（消音モードや長時間の放置に強い）。だめなら beep() で鳴らす */
 function playFile(){
@@ -438,6 +440,13 @@ function note(f,at,vol,len){
  o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+len+0.05);
 }
 var ringing=false,ringEnd=null;
+/* ランダム：次の動物に替える。触らなくても鳴らせるよう、同じ音声の部品を使い回して中身だけ替える */
+function nextPet(){
+ cur=PETS.pick(cur);drawPet();
+ clearTimeout(ringEnd);ringing=false;buf=null;asked=false;
+ if(snd)try{snd.pause();snd.src=src();snd.load();}catch(e){}
+ if(tapped)loadSpare();
+}
 function chime(){
  if(!tapped)return;
  spare=false;
@@ -458,7 +467,7 @@ function beep(){
 /* ---- うさぎ ---- */
 /* 絵は pets.js。選んだ動物を描き、姿勢を変える関数を受け取る */
 var pet=null;
-function drawPet(){pet=PETS.make($('rabbit'),S.pet);}
+function drawPet(){pet=PETS.make($('rabbit'),cur);}
 var running=false,redraw=false;
 /* なめらかに始まり、なめらかに止まる（0〜1） */
 function ease(x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);}
@@ -470,7 +479,7 @@ function hop(){
  function step(t){
   if(t0===null)t0=t;
   var e=t-t0;
-  if(e>=T){r.style.display='none';running=false;if(redraw){redraw=false;drawPet();}return;}
+  if(e>=T){r.style.display='none';running=false;if(S.pet==='random'&&!redraw)nextPet();else if(redraw){redraw=false;drawPet();}return;}
   var rest=e-ONE*STOP,u,nod=0,wig=0,blink=false;
   if(rest>=0&&rest<REST){ /* 真ん中でひと休み。鼻をひくひく、耳をぴくっ */
    u=STOP;var c=rest/1000;
@@ -529,16 +538,17 @@ function loop(){tick();setTimeout(loop,1000-new Date().getTime()%1000+5);}
 function refresh(){layout();lastMin=-1;tick();save('clock6.settings',S);marks();}
 /* ---- 設定画面 ---- */
 function button(parent,html,fn){var b=document.createElement('button');b.innerHTML=html;b.onclick=fn;parent.appendChild(b);return b;}
-var fb=[],cb=[],wb,pb=[];
+var fb=[],cb=[],wb,pbl=[],pb=[];
 /* 動物の一覧。設定を初めて開いたときに描く */
 function petList(){
  if(pb.length)return;
- for(var i=0;i<PETS.list.length;i++)(function(p){
+ pbl=[['random','Random']].concat(PETS.list);
+ for(var i=0;i<pbl.length;i++)(function(p){
   var b=button($('pets'),'<i></i><small>'+p[1]+'</small>',function(){
-   var ch=S.pet!==p[0];S.pet=p[0];S.bunny=true;refresh();if(ch&&!running)drawPet();else if(ch)redraw=true;if(ch)swapSound();
+   var ch=S.pet!==p[0];S.pet=p[0];S.bunny=true;if(ch)cur=p[0]==='random'?PETS.pick(cur):p[0];refresh();if(ch&&!running)drawPet();else if(ch)redraw=true;if(ch)swapSound();
   });
-  PETS.thumb(b.firstChild,p[0]);pb.push(b);
- })(PETS.list[i]);
+  if(p[0]==='random')PETS.dice(b.firstChild);else PETS.thumb(b.firstChild,p[0]);pb.push(b);
+ })(pbl[i]);
  marks();
 }
 function on(b,v){b.className=v?'on':'';}
@@ -547,7 +557,7 @@ function marks(){
  for(i=0;i<cb.length;i++)on(cb[i],!S.week&&i===S.pal);
  on(wb,S.week);
  on($('h24'),S.h24);on($('h12'),!S.h24);on($('dim'),S.dim);on($('colon'),S.colon);on($('chime'),S.chime);on($('bunny'),S.bunny);
- for(i=0;i<pb.length;i++)on(pb[i],S.bunny&&PETS.list[i][0]===S.pet);
+ for(i=0;i<pb.length;i++)on(pb[i],S.bunny&&pbl[i][0]===S.pet);
  var v='here';for(i=0;i<AREAS.length;i++)if(AREAS[i][0]===S.area[0])v=''+i;
  $('area').value=v;
 }
