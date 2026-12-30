@@ -6,8 +6,9 @@
 var BASE=(function(){var s=document.getElementsByTagName('script'),u=s[s.length-1].src;return u.slice(0,u.lastIndexOf('/')+1)+'pets/';})();
 var V='.png?v=1',X=-10,Y=-31,W=320,H=235.294,uid=0;
 /* one:1歩の時間 w:足の速さ。歩く動物だけ */
-var WALK={dachs:{one:1500,w:15},pig:{one:1500,w:13},iguana:{one:2400,w:7},hamster:{one:1500,w:21},hedge:{one:1500,w:16},turtle:{one:3200,w:5.2}},
- BIRD={budgie:1,cocka:1,buncho:1};
+var WALK={dachs:{one:1500,w:15},pig:{one:1500,w:13},iguana:{one:2400,w:7},hamster:{one:1500,w:21},hedge:{one:1500,w:16},turtle:{one:3200,w:5.2},
+ corgi:{one:1500,w:15},ferret:{one:1500,w:17},guinea:{one:1500,w:18},sheep:{one:1500,w:12},duck:{one:1500,w:13},penguin:{one:1500,w:12}},
+ BIRD={budgie:1,cocka:1,buncho:1,love:1,owl:1};
 function frame(id,k,nod,wig,blink,step,amp){
  if(BIRD[id]){if(k>0.3)return 4+Math.round((0.5-0.5*Math.cos(new Date().getTime()/75))*4);}
  else if(WALK[id]){if(amp>0.3)return 6+((Math.floor(step/(Math.PI*2)*10+0.5)%10)+10)%10;}
@@ -34,8 +35,10 @@ function thumb(box,id){
  box.innerHTML='<svg viewBox="0 -12 300 200" xmlns:xlink="http://www.w3.org/1999/xlink"><image x="'+X+'" y="'+Y+'" width="'+W+'" height="'+H+'" preserveAspectRatio="none" xlink:href="'+BASE+id+'-s'+V+'"/></svg>';
 }
 window.PETS={make:make,thumb:thumb,list:[
- ['rabbit','Rabbit'],['shiba','Shiba'],['poodle','Poodle'],['dachs','Dachshund'],
- ['tabby','Orange cat'],['hachi','Tuxedo cat'],['mike','Calico cat'],['pig','Pig'],
- ['iguana','Iguana'],['budgie','Budgie'],['cocka','Cockatiel'],['buncho','Java sparrow'],
- ['hamster','Hamster'],['hedge','Hedgehog'],['turtle','Turtle']]};
+ ['rabbit','Rabbit'],
+ ['shiba','Shiba'],['poodle','Poodle'],['dachs','Dachshund'],['chihua','Chihuahua'],['corgi','Corgi'],['golden','Golden'],['french','French bulldog'],
+ ['tabby','Orange cat'],['hachi','Tuxedo cat'],['mike','Calico cat'],['kuro','Black cat'],['kiji','Brown tabby'],['siam','Siamese'],
+ ['budgie','Budgie'],['cocka','Cockatiel'],['buncho','Java sparrow'],['love','Lovebird'],['owl','Owl'],['duck','Duck'],['penguin','Penguin'],
+ ['hamster','Hamster'],['guinea','Guinea pig'],['hedge','Hedgehog'],['ferret','Ferret'],['pig','Pig'],['sheep','Sheep'],
+ ['iguana','Iguana'],['turtle','Turtle'],['frog','Frog']]};
 })();
