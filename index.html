@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Clock</title>
+<title>Animal Clock</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Clock">
+<meta name="apple-mobile-web-app-title" content="Animal Clock">
 <link rel="apple-touch-icon" sizes="180x180" href="icon.png">
 <link rel="icon" href="icon.png">
 <meta name="format-detection" content="telephone=no,date=no">
@@ -91,7 +91,7 @@ button.on{border-color:#fff}
   <button id="h24">24-hour</button><button id="h12">12-hour</button><button id="colon">Show colon</button><button id="dim">Dim at night (11 pm – 6 am)</button>
   <div id="credit">Weather data: <a href="https://open-meteo.com/" target="_blank">Open-Meteo.com</a></div>
 </div></div>
-<script src="pets.js?v=5"></script>
+<script src="pets.js?v=6"></script>
 <script src="party.js?v=1"></script>
 <script>
 /* 古い iPad の Safari でも動くよう、あえて昔ながらの書き方にしています */
@@ -460,6 +460,8 @@ function beep(){
 var pet=null;
 function drawPet(){pet=PETS.make($('rabbit'),S.pet);}
 var running=false,redraw=false;
+/* なめらかに始まり、なめらかに止まる（0〜1） */
+function ease(x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);}
 function hop(){
  if(running)return;running=true;
  var r=$('rabbit'),w=Math.min(W*0.33,vis*1.15),h=w*200/300,hops=5,ONE=pet.walk?pet.walk.one:1500,REST=2600,STOP=3,T=ONE*hops+REST,t0=null;
@@ -481,6 +483,16 @@ function hop(){
    r.style.webkitTransform=wm;r.style.transform=wm;r.style.display='block';
    pet.pose(0,am?Math.sin(ph)*2.2*am:nod,0,blink,ph,am);
    pet.root('translate(0 '+(-Math.abs(Math.sin(ph))*2*am).toFixed(1)+') rotate('+(Math.sin(ph)*0.9*am).toFixed(2)+' 150 170)');
+   raf(step);return;
+  }
+  if(pet.fly){ /* 鳥は跳ねずに、飛んできて舞い降り、また飛び立つ */
+   var xs=-w+(W+w)*STOP/hops,top=Math.min(ground-H*0.03,Math.max(vis*0.95,w*0.75)),fx,up,p,tl;
+   if(rest<0){p=e/(ONE*STOP);fx=-w+(xs+w)*(1.5*p-0.5*p*p);up=p<0.45?1:1-ease((p-0.45)/0.55);tl=p<0.45?0:-16*Math.sin(Math.PI*(p-0.45)/0.55);}
+   else if(rest<REST){fx=xs;up=0;tl=0;}
+   else{p=(e-ONE*STOP-REST)/(ONE*(hops-STOP));fx=xs+(W-xs+w*0.1)*(0.35*p+0.65*p*p);up=1.15*ease(p/0.75);tl=-20*Math.sin(Math.PI*Math.min(1,p/0.75));}
+   var fly=up>0.015,fm='translate3d('+fx.toFixed(1)+'px,'+(ground-top*up-(fly?Math.sin(e/330)*w*0.035*Math.min(1,up*3):0)).toFixed(1)+'px,0)';
+   r.style.webkitTransform=fm;r.style.transform=fm;r.style.display='block';
+   pet.pose(fly?1:0,nod,wig,blink);pet.root(fly?'rotate('+tl.toFixed(1)+' 150 100)':'');
    raf(step);return;
   }
   var i=Math.floor(u),q=u-i,g=0.26,air=q<g?0:(q-g)/(1-g);

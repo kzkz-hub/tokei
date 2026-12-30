@@ -28,7 +28,7 @@ function make(box,id){
   im.setAttribute('x',X-W*(f%c));im.setAttribute('y',Y-H*Math.floor(f/c));
  }
  pose(0,0,0,false);
- return {walk:WALK[id]||null,pose:pose,root:function(t){rb.setAttribute('transform',t);}};
+ return {walk:WALK[id]||null,fly:!!BIRD[id],pose:pose,root:function(t){rb.setAttribute('transform',t);}};
 }
 /* 選ぶ画面の小さな絵 */
 function thumb(box,id){
