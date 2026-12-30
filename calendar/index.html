@@ -63,8 +63,9 @@ body{font-family:ClockHeavy,-apple-system,"Helvetica Neue",Helvetica,Arial,sans-
 <body>
 <div id="stage"><div id="month"></div><div id="tgl"></div><div id="grid"></div><div id="time"></div><div id="paw"></div><div id="rabbit"></div></div>
 <div id="safe"></div><div id="probe"></div>
-<div id="panel"><div id="inner"><button id="close">Done</button><h2>Animal</h2><div id="pets"></div></div></div>
+<div id="panel"><div id="inner"><button id="close">Done</button><h2>Animal</h2><div id="pets"></div><div id="kin"></div></div></div>
 <script src="../pets.js?v=3"></script>
+<script src="../party.js?v=1"></script>
 <script>
 /* 古い iPad の Safari でも動くよう、あえて昔ながらの書き方にしています */
 (function(){
@@ -123,6 +124,19 @@ function measure(){
  p.innerHTML='0<i style="display:inline-block;width:1px;height:0"></i>';
  blk=(p.firstChild.nextSibling.getBoundingClientRect().bottom-p.getBoundingClientRect().top)/200;
 }
+/* 記念日の印と名前。数字の下に置く。せまいマスでは印だけ */
+function marks(l,na,tw,th,y,sm,c){
+ if(!l.length)return '';
+ var o='',i,n=Math.min(3,l.length),wide=tw>80,low=th*0.965-(na&&wide?sm*1.25:0),q=Math.min(low-y-th*0.02,tw*0.3,th*0.3),s=[];
+ if(wide&&q<tw*0.16){ /* 横画面：祝日と同じ1行に、印と名前 */
+  for(i=0;i<n;i++)s.push(KINEN.label(l[i]).replace(/&/g,'&amp;').replace(/</g,'&lt;'));
+  return na?'<em style="position:absolute;right:'+tw*0.03+'px;top:'+th*0.05+'px">'+KINEN.mark(l[0].k,c,'display:block;width:'+sm*1.5+'px;height:'+sm*1.5+'px')+'</em>':
+   '<i style="bottom:'+(th*0.03).toFixed(1)+'px;font-size:'+sm.toFixed(1)+'px;color:'+c+'">'+KINEN.mark(l[0].k,c,'width:1.1em;height:1.1em;vertical-align:-.15em;margin-right:.3em')+s.join(', ')+'</i>';
+ }
+ q=Math.max(q,tw*0.16);
+ for(i=0;i<n;i++)o+=KINEN.mark(l[i].k,c,'position:absolute;width:'+q.toFixed(1)+'px;height:'+q.toFixed(1)+'px;top:'+(low-q).toFixed(1)+'px;left:'+(tw/2+(i-n/2)*q*1.1+q*0.05).toFixed(1)+'px');
+ return o;
+}
 function draw(){
  measure();
  W=window.innerWidth;H=window.innerHeight;
@@ -151,9 +165,9 @@ function draw(){
  /* 数字はマスの幅いっぱい。形はゆがめない */
  var nf=Math.min(tw*0.9/wide,th*0.8/0.728),cap=nf*0.728,ny=Math.max(th*0.055,(th*0.9-cap)/2),sm=Math.min(tw*0.071,th*0.11);
  for(i=1;i<=len;i++){
-  var w=(lead+i)%7,r=Math.floor((lead+i-1)/7),na=holiday(new Date(y,m,i)),td=!off&&i===n.getDate(),past=off<0||(!off&&i<n.getDate());
+  var w=(lead+i)%7,r=Math.floor((lead+i-1)/7),na=holiday(new Date(y,m,i)),kn=KINEN.on(new Date(y,m,i)),td=!off&&i===n.getDate(),past=off<0||(!off&&i<n.getDate());
   h+='<div class="t" style="left:'+cx(w).toFixed(1)+'px;top:'+(gy+r*(th+ln)).toFixed(1)+'px;width:'+tw.toFixed(1)+'px;height:'+th.toFixed(1)+'px;background:'+(td?'#fff':past?shade(na?COL[0]:COL[w],0.24):na?COL[0]:COL[w])+';'+(past?'color:'+shade(na?COL[0]:COL[w],0.78):'')+'"><b style="left:'+(-nf*0.018).toFixed(1)+'px;top:'+(ny+cap-blk*nf).toFixed(1)+'px;font-size:'+nf.toFixed(1)+'px">'+i+'</b>'+
-   (na&&tw>80?'<i style="bottom:'+(th*0.035).toFixed(1)+'px;font-size:'+sm.toFixed(1)+'px;'+(td?'color:#d62b2b':'')+'">'+na+'</i>':'')+'</div>';
+   (na&&tw>80?'<i style="bottom:'+(th*0.035).toFixed(1)+'px;font-size:'+sm.toFixed(1)+'px;'+(td?'color:#d62b2b':'')+'">'+na+'</i>':'')+marks(kn,na,tw,th,cap+ny,sm,past?shade(na?COL[0]:COL[w],0.78):'#000')+'</div>';
   if(td)G={x:cx(w),y:gy+r*(th+ln),tw:tw,th:th};
  }
  $('grid').innerHTML=h;
@@ -186,6 +200,8 @@ $('paw').onclick=function(){
  $('panel').style.display='block';
 };
 $('close').onclick=function(){$('panel').style.display='none';};
+KINEN.panel($('kin'),function(){draw();},function(l){$('panel').style.display='none';KINEN.party(l);});
+document.addEventListener('click',function(e){if(KINEN.busy()&&$('panel').style.display!=='block'&&e.target.tagName!=='BUTTON')KINEN.stop();},false);
 $('tgl').onclick=function(){LC=!LC;try{localStorage.setItem('landClock',LC?'1':'0');}catch(e){}busy=false;draw();};
 /* ---- 縦画面だけの時計（壁の時計と同じ、色の重なる数字） ---- */
 /* 色＝曜日（日〜土。カレンダーと同じ並び）。同じ系統の4色を重ねる */
@@ -345,7 +361,10 @@ function tick(){
   lastDay=d;off=0;var x=rx,y=ry;busy=false;draw();var p=home();rx=x;ry=y;at(x,y);
   if(pet.walk)walkTo(p[0],p[1],pet.walk.one*2.2,twitch);
   else hopTo(p[0],p[1],Math.abs(p[0]-x)>G.tw*2?5:2,900,G.th*0.4,twitch);
- }else if(h!==lastHour&&n.getMinutes()===0)jump();
+ }else if(h!==lastHour&&n.getMinutes()===0){
+  /* 記念日の毎正時は、お祝いの画面（カレンダーは音なし） */
+  var kn=KINEN.on(n);if(kn.length&&h>=6)KINEN.party(kn);else jump();
+ }
  else twitch();
  lastHour=h;
 }

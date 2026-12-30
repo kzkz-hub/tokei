@@ -82,6 +82,7 @@ button.on{border-color:#fff}
   <div id="pets"></div>
   <h2>Every hour</h2>
   <button id="chime">Chime (6 am – 11 pm)</button><button id="bunny">Animal</button><button id="try">Try it</button>
+  <div id="kin"></div>
   <h2 style="margin-top:12px">Font</h2><div id="fonts"></div>
   <h2>Colors</h2><div id="colors"></div>
   <h2>Weather location</h2>
@@ -91,6 +92,7 @@ button.on{border-color:#fff}
   <div id="credit">Weather data: <a href="https://open-meteo.com/" target="_blank">Open-Meteo.com</a></div>
 </div></div>
 <script src="pets.js?v=3"></script>
+<script src="party.js?v=1"></script>
 <script>
 /* 古い iPad の Safari でも動くよう、あえて昔ながらの書き方にしています */
 (function(){
@@ -396,7 +398,7 @@ function checkBoo(){
 }
 function needTap(){tapped=false;if(S.chime)$('hint').style.display='block';}
 function unlock(){
- tapped=true;$('hint').style.display='none';
+ tapped=true;$('hint').style.display='none';KINEN.prime();
  if(!snd){
   try{
    snd=new Audio(src());snd.preload='auto';
@@ -481,7 +483,9 @@ function hop(){
  }
  raf(step);
 }
-function jihou(n){var h=n.getHours();if(S.chime&&h>=6&&h<=23)chime();if(S.bunny)setTimeout(hop,400);}
+/* 記念日は、朝6時から夜11時まで、時報の代わりにお祝いを流す。音が出せなければ、いつもの時報の音 */
+function celebrate(l){KINEN.party(l,{sound:S.chime&&tapped,fail:function(){beep();needTap();}});}
+function jihou(n){var h=n.getHours(),l=KINEN.on(n);if(l.length&&h>=6&&h<=23){celebrate(l);return;}if(S.chime&&h>=6&&h<=23)chime();if(S.bunny)setTimeout(hop,400);}
 var lastHour=new Date().getHours();
 /* ---- 毎秒の更新 ---- */
 var stage=$('stage');
@@ -557,9 +561,10 @@ function setArea(a){S.area=a;refresh();drawWeather();getWeather();}
  $('chime').onclick=function(){S.chime=!S.chime;refresh();if(!S.chime)$('hint').style.display='none';};
  $('bunny').onclick=function(){S.bunny=!S.bunny;refresh();};
  drawPet();
- $('try').onclick=function(){unlock();$('panel').style.display='none';if(S.chime)chime();if(S.bunny)setTimeout(hop,400);};
+ $('try').onclick=function(){unlock();$('panel').style.display='none';var l=KINEN.on(new Date());if(l.length){celebrate(l);return;}if(S.chime)chime();if(S.bunny)setTimeout(hop,400);};
+ KINEN.panel($('kin'),function(){},function(l){unlock();$('panel').style.display='none';celebrate(l);});
  $('close').onclick=function(){$('panel').style.display='none';};
- stage.onclick=function(){unlock();$('hint').style.display='none';$('panel').style.display='block';petList();awake();};
+ stage.onclick=function(){KINEN.stop();unlock();$('hint').style.display='none';$('panel').style.display='block';petList();awake();};
 })();
 /* 対応している新しい機種では画面を消さない */
 function awake(){try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(){},function(){});}catch(e){}}
