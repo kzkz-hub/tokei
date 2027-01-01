@@ -50,6 +50,8 @@ body{font-family:ClockHeavy,-apple-system,"Helvetica Neue",Helvetica,Arial,sans-
 #inner button{font-family:inherit;font-weight:900;font-size:17px;color:#fff;background:#222;border:2px solid #222;border-radius:0;margin:0 8px 8px 0;-webkit-appearance:none;appearance:none;vertical-align:top}
 #inner button.on{border-color:#fff}
 #inner #close{float:right;background:#fff;color:#000;border-color:#fff;min-height:46px;padding:6px 16px;margin:0}
+#start{margin:0 0 22px}
+#start button{min-width:112px;min-height:48px;padding:8px 18px}
 #pets{text-align:center}
 #pets button{width:31%;max-width:130px;padding:8px 0 7px;margin:0 1% 8px}
 #pets i{display:block;width:81px;height:54px;margin:0 auto 6px}
@@ -63,7 +65,7 @@ body{font-family:ClockHeavy,-apple-system,"Helvetica Neue",Helvetica,Arial,sans-
 <body>
 <div id="stage"><div id="month"></div><div id="tgl"></div><div id="grid"></div><div id="time"></div><div id="paw"></div><div id="rabbit"></div></div>
 <div id="safe"></div><div id="probe"></div>
-<div id="panel"><div id="inner"><button id="close">Done</button><h2>Animal</h2><div id="pets"></div><div id="kin"></div></div></div>
+<div id="panel"><div id="inner"><button id="close">Done</button><h2>Week starts on</h2><div id="start"><button>Monday</button><button>Sunday</button></div><h2>Animal</h2><div id="pets"></div><div id="kin"></div></div></div>
 <script src="../pets.js?v=7"></script>
 <script src="../party.js?v=1"></script>
 <script>
@@ -112,6 +114,8 @@ function holiday(d){return holidays(d.getFullYear())[(d.getMonth()+1)*100+d.getD
 
 
 /* 横画面の時計の有り無し（選んだほうを端末ごとに覚える） */
+/* 週の始まり。SU：日曜始まり（はじめは月曜始まり） */
+var SU=false;try{SU=localStorage.getItem('calStart')==='sun';}catch(e){}
 var LC=true;try{LC=localStorage.getItem('landClock')!=='0';}catch(e){}
 /* ---- 配置 ---- */
 function shade(c,k){var o='rgb(',i;for(i=1;i<7;i+=2)o+=(i>1?',':'')+Math.round(parseInt(c.substr(i,2),16)*k);return o+')';}
@@ -140,7 +144,7 @@ function marks(l,na,tw,th,y,sm,c){
 function draw(){
  measure();
  W=window.innerWidth;H=window.innerHeight;
- var n=new Date(),first=new Date(n.getFullYear(),n.getMonth()+off,1),y=first.getFullYear(),m=first.getMonth(),lead=(first.getDay()+6)%7,len=new Date(y,m+1,0).getDate(),rows=Math.ceil((lead+len)/7);
+ var n=new Date(),first=new Date(n.getFullYear(),n.getMonth()+off,1),y=first.getFullYear(),m=first.getMonth(),lead=(first.getDay()+(SU?0:6))%7,len=new Date(y,m+1,0).getDate(),rows=Math.ceil((lead+len)/7);
  var P=H>W,top=P?Math.max(H*0.02,$('safe').offsetHeight+28):H*0.028,x0=W*0.02,tf=P?W*0.098:Math.min(H*0.078,W*0.06),hf=P?W*0.05:Math.min(H*0.05,W*0.038);
  var hol=holiday(n),g=n.getDay(),i,h='';
  /* 上：月と年 */
@@ -156,8 +160,8 @@ function draw(){
  /* 縦のときは、下に時計の場所をとる */
  if(P)clockSize();
  th=((P?Math.min(H*0.97-ck.vis-W*0.1,gy+tw*1.55*rows):H)-gy-ln*(rows-1))/rows;
- /* 月曜始まり。土日は少し離して右にまとめる */
- function cx(w){var c=(w+6)%7;return c*(tw+ln)+(c>4?sp-ln:0);}
+ /* 土日は少し離す。月曜始まりは右にまとめ、日曜始まりは両はしに分ける */
+ function cx(w){if(SU)return w*(tw+ln)+(sp-ln)*(w===0?0:w===6?1:0.5);var c=(w+6)%7;return c*(tw+ln)+(c>4?sp-ln:0);}
  for(i=0;i<7;i++){
   var on=!off&&i===g;
   h+='<div class="dow" style="left:'+cx(i).toFixed(1)+'px;top:'+(hy-hf*0.2)+'px;width:'+tw.toFixed(1)+'px;height:'+hf*1.4+'px;line-height:'+hf*1.4+'px;font-size:'+hf+'px;'+(on?'background:#fff;color:#000;'+(lead+n.getDate()<=7?'text-align:left;text-indent:'+tw*0.07+'px':''):'color:'+COL[i])+'">'+DAY[i].slice(0,3)+'</div>';
@@ -165,7 +169,7 @@ function draw(){
  /* 数字はマスの幅いっぱい。形はゆがめない */
  var nf=Math.min(tw*0.9/wide,th*0.8/0.728),cap=nf*0.728,ny=Math.max(th*0.055,(th*0.9-cap)/2),sm=Math.min(tw*0.071,th*0.11);
  for(i=1;i<=len;i++){
-  var w=(lead+i)%7,r=Math.floor((lead+i-1)/7),na=holiday(new Date(y,m,i)),kn=KINEN.on(new Date(y,m,i)),td=!off&&i===n.getDate(),past=off<0||(!off&&i<n.getDate());
+  var w=(first.getDay()+i-1)%7,r=Math.floor((lead+i-1)/7),na=holiday(new Date(y,m,i)),kn=KINEN.on(new Date(y,m,i)),td=!off&&i===n.getDate(),past=off<0||(!off&&i<n.getDate());
   h+='<div class="t" style="left:'+cx(w).toFixed(1)+'px;top:'+(gy+r*(th+ln)).toFixed(1)+'px;width:'+tw.toFixed(1)+'px;height:'+th.toFixed(1)+'px;background:'+(td?'#fff':past?shade(na?COL[0]:COL[w],0.24):na?COL[0]:COL[w])+';'+(past?'color:'+shade(na?COL[0]:COL[w],0.78):'')+'"><b style="left:'+(-nf*0.018).toFixed(1)+'px;top:'+(ny+cap-blk*nf).toFixed(1)+'px;font-size:'+nf.toFixed(1)+'px">'+i+'</b>'+
    (na&&tw>80?'<i style="bottom:'+(th*0.035).toFixed(1)+'px;font-size:'+sm.toFixed(1)+'px;'+(td?'color:#d62b2b':'')+'">'+na+'</i>':'')+marks(kn,na,tw,th,cap+ny,sm,past?shade(na?COL[0]:COL[w],0.78):'#000')+'</div>';
   if(td)G={x:cx(w),y:gy+r*(th+ln),tw:tw,th:th};
@@ -197,9 +201,14 @@ $('paw').onclick=function(){
    $('panel').style.display='none';off=0;drawPet();draw();setTimeout(function(){if(!busy)jump();},250);
   };
  })(l[i]);
+ startMarks();
  for(i=0;i<pbs.length;i++)pbs[i].className=l[i][0]===pid?'on':'';
  $('panel').style.display='block';
 };
+var sb=$('start').children;
+function startMarks(){sb[0].className=SU?'':'on';sb[1].className=SU?'on':'';}
+function setStart(v){SU=v;try{localStorage.setItem('calStart',v?'sun':'mon');}catch(e){}startMarks();$('panel').style.display='none';off=0;busy=false;draw();}
+sb[0].onclick=function(){setStart(false);};sb[1].onclick=function(){setStart(true);};
 $('close').onclick=function(){$('panel').style.display='none';};
 KINEN.panel($('kin'),function(){draw();},function(l){$('panel').style.display='none';KINEN.party(l);});
 document.addEventListener('click',function(e){if(KINEN.busy()&&$('panel').style.display!=='block'&&e.target.tagName!=='BUTTON')KINEN.stop();},false);
