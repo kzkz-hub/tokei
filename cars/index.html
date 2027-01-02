@@ -77,6 +77,7 @@ button.on{border-color:#fff}
 <div id="hint">Tap once to turn on the engine sound</div>
 <div id="panel"><div id="inner">
   <button id="close">Done</button>
+  <button id="newer" style="display:none;background:#3f7bff;border-color:#3f7bff">Update to the new version</button>
   <h2>Car</h2>
   <div id="pets"></div>
   <h2>Every hour</h2>
@@ -90,7 +91,7 @@ button.on{border-color:#fff}
   <button id="h24">24-hour</button><button id="h12">12-hour</button><button id="colon">Show colon</button><button id="dim">Dim at night (11 pm – 6 am)</button>
   <div id="credit">Weather data: <a href="https://open-meteo.com/" target="_blank">Open-Meteo.com</a></div>
 </div></div>
-<script src="cars.js?v=3"></script>
+<script src="cars.js?v=4"></script>
 <script src="../party.js?v=1"></script>
 <script>
 /* 古い iPad の Safari でも動くよう、あえて昔ながらの書き方にしています */
@@ -584,9 +585,25 @@ function setArea(a){S.area=a;refresh();drawWeather();getWeather();}
  $('try').onclick=function(){unlock();$('panel').style.display='none';var l=KINEN.on(new Date());if(l.length){celebrate(l);return;}if(S.chime)chime();if(S.bunny)hop();};
  KINEN.panel($('kin'),function(){},function(l){unlock();$('panel').style.display='none';celebrate(l);});
  $('close').onclick=function(){$('panel').style.display='none';};
- stage.onclick=function(){KINEN.stop();unlock();$('hint').style.display='none';$('panel').style.display='block';petList();awake();};
+ stage.onclick=function(){KINEN.stop();unlock();$('hint').style.display='none';$('panel').style.display='block';petList();awake();newer(false);};
 })();
 /* 対応している新しい機種では画面を消さない */
+/* 新しい版の確認。version.txt の数字が VER より大きければ新しい版がある。
+   開いた直後ならそのまま読み直し、使っている途中なら（音の準備が消えるので）設定画面にボタンを出す */
+var VER=4;
+function newer(first){
+ try{
+  var x=new XMLHttpRequest();x.open('GET','version.txt?t='+new Date().getTime(),true);
+  x.onload=function(){
+   var v=x.status===200?parseInt(x.responseText,10):0;if(!(v>VER))return;
+   function go(){location.replace(location.pathname+'?v='+v);}
+   if(first&&!tapped&&location.search!=='?v='+v)go();
+   else{$('newer').onclick=go;$('newer').style.display='block';}
+  };
+  x.send();
+ }catch(e){}
+}
+newer(true);setInterval(function(){newer(false);},3600000);
 function awake(){try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(){},function(){});}catch(e){}}
 document.addEventListener('visibilitychange',function(){if(!document.hidden){awake();lastMin=-1;tick();getWeather();}});
 window.addEventListener('resize',function(){layout();lastMin=-1;tick();});
