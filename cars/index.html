@@ -90,7 +90,7 @@ button.on{border-color:#fff}
   <button id="h24">24-hour</button><button id="h12">12-hour</button><button id="colon">Show colon</button><button id="dim">Dim at night (11 pm – 6 am)</button>
   <div id="credit">Weather data: <a href="https://open-meteo.com/" target="_blank">Open-Meteo.com</a></div>
 </div></div>
-<script src="cars.js?v=2"></script>
+<script src="cars.js?v=3"></script>
 <script src="../party.js?v=1"></script>
 <script>
 /* 古い iPad の Safari でも動くよう、あえて昔ながらの書き方にしています */
@@ -472,10 +472,10 @@ var running=false,redraw=false;
 function bump(t,a,b){return t<a||t>b?0:Math.sin(Math.PI*(t-a)/(b-a));}
 function hop(){
  if(running)return;running=true;
- var r=$('rabbit'),w=Math.min(W*(H>W?0.95:0.8),H*1.45),h=w*380/1120,IN=2.4,GO=5.6,END=9.6,t0=null;
+ var r=$('rabbit'),w=H>W?W*0.95:Math.min(W*0.8,H*1.45)*pet.wide,h=w*pet.asp,IN=2.4,GO=5.6,END=9.6,t0=null;
  var raf=window.requestAnimationFrame||window.webkitRequestAnimationFrame||function(f){setTimeout(function(){f(new Date().getTime());},33);};
- /* 368/380 がタイヤの接地する高さ。数字の下端の線の上を走る */
- var y=base-h*0.968,x0=(W-w)/2,d=x0+w*1.05,R=w*pet.tire;
+ /* pet.ground がタイヤの接地する高さ。数字の下端の線の上を走る */
+ var y=base-h*pet.ground,x0=(W-w)/2,d=x0+w*1.05,R=w*pet.tire;
  r.style.width=w+'px';r.style.height=h+'px';r.style.opacity=stage.style.opacity||1;
  function step(t){
   if(t0===null)t0=t;
