@@ -80,7 +80,10 @@ int main(){
    else{V bl=v(.02f,.015f,.012f);c=ca>q->rb?bl:mixv(mul(q->col,.55f+.6f*sst(-.6f,.9f,d.y)),bl,1-sst(q->fz,q->fz+.10f,ca));
     V hl=norm(v(-.30f,-.42f,.85f));float hh=dot(d,hl);c=mixv(c,v(1,1,1),sst(.915f,.95f,hh));V h2=norm(v(.42f,.45f,.78f));c=add(c,mul(v(.5f,.55f,.6f),.35f*sst(.93f,1,dot(d,h2))));}
    m.hair=0;}
-  else{float tx=(noise(mul(p,1.1f))-.5f)*.12f;V h=norm(add(Lt,v(0,0,1)));float sp=powf(fmaxf(dot(N,h),0),m.gloss>.6f?60:22)*m.gloss;c=mul(m.col,sh*(1+tx)*(m.hair>.5f?.74f:1.f));c=add(c,mul(v(1,1,1),sp));}
+  else{float tx=(noise(mul(p,1.1f))-.5f)*.12f;V h=norm(add(Lt,v(0,0,1)));float sp=powf(fmaxf(dot(N,h),0),m.gloss>.6f?60:22)*m.gloss;if(m.gloss>1){ /* 金属のつや */
+    float ry=-(2*N.z*N.y),rx=2*N.z*N.x,e2=sst(-.15f,.75f,ry-.25f*rx);V mc=mixv(m.col,v(m.col.y*.8f+m.col.x*.2f,m.col.z*.7f+m.col.y*.3f,m.col.x*.6f+m.col.z*.5f),.45f*(1-N.z));
+    c=mul(mc,(.18f+1.35f*e2)*(.45f+.55f*ao)*(1+tx));c=add(c,mul(v(1,1,1),powf(fmaxf(dot(N,h),0),70)*.8f));}
+   else{c=mul(m.col,(m.col.y>1.01f?1.f:sh)*(1+tx)*(m.hair>.5f?.74f:1.f));c=add(c,mul(v(1,1,1),sp));}}
   dep[y][x]=p.z;al[y][x]=1;img[y][x]=c;nrm[y][x]=N;alb[y][x]=m.col;flo[y][x]=m.flow;hai[y][x]=m.hair;wdt[y][x]=m.wid;shd[y][x]=sh;}
  // 毛
  static float od[H][W];memcpy(od,dep,sizeof od);

@@ -1,0 +1,31 @@
+import os
+s=open('/tmp/voices.py').read() if os.path.exists('/tmp/voices.py') else open('voices.py').read();exec(s[:s.index("V={")])
+def am(v,f,d,sh=1.):t=np.arange(len(v))/sr;return v*(1-d*(.5+.5*np.sin(2*np.pi*f*t))**sh)
+def nb(d,a,b):v=band(nz(int(sr*d)),a,b);return v/np.abs(v).max()
+def saw(f,d,a,b):t=T(d);v=band(glot(np.full(len(t),float(f)) if np.isscalar(f) else I(t,*f),1.),a,b);return v/np.abs(v).max()
+def env(v,xs,ys):return v*I(np.arange(len(v))/sr,xs,ys)
+def puls(make,n,step,dec=0.):return seq([(i*step,make(i)*(1-dec*i/n)) for i in range(n)],n*step+.15)
+V={}
+mi=lambda d,p:env(am(saw(([0,.25,1],[900*p,1010*p,960*p]),d,2600,7000)+.25*nb(d,3500,7500),95,.5),[0,.12,.75,1],[.1,1,.85,.05])
+V['minmin']=seq([(0,mi(.55,1)),(.55,mi(.26,1.02)),(.80,mi(.26,1.03)),(1.05,mi(.26,1.02)),(1.30,mi(.42,.97))],1.75)
+V['abura']=env(am(am(nb(1.7,3200,8000)+.5*saw(210,1.7,3000,7000),28,.75),105,.5),[0,.15,.85,1],[0,1,1,0])
+V['kuma']=seq([(i*.30,env(am(nb(.29,3800,9000)+.4*saw(240,.29,3500,8000),85,.5),[0,.08,.5,1],[.15,1,.75,.12])) for i in range(5)],1.55)
+V['higurashi']=seq([(i*.105,env(am(tone(([0,1],[4300-45*i,3900-45*i]),.1,.3),170,.35),[0,.1,.45,1],[0,1,.5,.05])*(1-.035*i)) for i in range(16)],1.8)
+V['suzumushi']=seq([(at,env(am(tone(([0,1],[4050,4000]),.78,.12,([0,.02,.98,1],[0,1,1,0])),30,.72),[0,.3,.7,1],[.05,1,.7,.02])) for at in(0,.85)],1.7)
+V['koorogi']=seq([(i*.085,tone(([0,.5,1],[3900,4150,3950]),.06,.15)) for i in range(7)]+[(.62,env(am(tone(([0,.5,1],[4100,4250,4050]),.62,.15,([0,.03,.97,1],[0,1,1,0])),38,.5),[0,.3,.7,1],[.3,1,.7,0]))],1.3)
+V['kirigirisu']=seq([(0,env(am(nb(.95,4200,9500)+.5*saw(330,.95,4000,9000),62,.7),[0,.3,.9,1],[.25,.8,1,0])),(1.05,env(nb(.09,3000,9000),[0,.08,1],[0,1,0])*1.1)],1.25)
+V['kutsuwa']=seq([(i*.078,env(nb(.07,3000 if i%2 else 2200,9000 if i%2 else 6500),[0,.1,.5,1],[0,1,.5,0])*(1 if i%2 else .75)) for i in range(20)],1.65)
+V['tonosama']=seq([(i*.036,env(nb(.03,1400,5200),[0,.1,1],[0,1,0])) for i in range(22)],.9)
+V['shouryou']=seq([(i*.058,env(nb(.03,2600,6500)+.5*tone(([0,1],[3600,3000]),.03),[0,.1,1],[0,1,0])) for i in range(17)],1.1)
+bz=lambda f,d:env(am(saw(([0,.3,.7,1],[f*.9,f*1.08,f,f*.85]),d,180,3600)+.12*nb(d,600,3000),f/8,.25),[0,.15,.8,1],[0,1,.9,0])
+V['mitsubachi']=bz(235,1.1);V['kumabachi']=bz(165,1.3);V['kanabun']=bz(125,1.0);V['kogane']=bz(118,1.0);V['tamamushi']=bz(140,.9)
+hs=lambda p:seq([(i*.24,env(am(nb(.17,1800*p,6500*p),70,.45),[0,.3,1],[0,1,0])) for i in range(4)],1.0)
+V['kabuto']=hs(1);V['hercules']=hs(.8);V['caucasus']=hs(.88)
+V['kamikiri']=seq([(i*.2,env(am(saw(([0,.5,1],[1250,1450,1200]),.14,1800,7000),150,.5),[0,.2,1],[0,1,0])) for i in range(5)],1.05)
+raw=np.frombuffer(subprocess.run('ffmpeg -v error -i /home/claude/tokei/jihou-low.mp3 -f s16le -ac 1 -ar 44100 -',shell=True,capture_output=True).stdout,'<i2')/32768
+def loud(v):w=sosfilt(butter(1,400,'hp',fs=sr,output='sos'),v);n=int(.05*sr);return np.sqrt(np.percentile(np.convolve(w*w,np.ones(n)/n,'same'),95))
+ref=loud(raw[int(5.15*sr):int(5.95*sr)]);high='minmin abura kuma higurashi suzumushi koorogi kirigirisu kutsuwa'.split()
+for k,v in V.items():
+    v=sosfilt(butter(2,130,'hp',fs=sr,output='sos'),v);v=v/np.abs(v).max();g=min(.88,ref*(.5 if k in high else .8)/loud(v));y=np.zeros(int(7.3*sr));c=raw[:int(3.3*sr)];y[:len(c)]=c;a=int(5.2*sr);y[a:a+len(v)]+=(v*g)[:len(y)-a]
+    subprocess.run(['ffmpeg','-v','error','-y','-f','s16le','-ar','44100','-ac','1','-i','-','-b:a','96k','/home/claude/tokei/insects/snd/%s.mp3'%k],input=(np.clip(y,-1,1)*32767).astype('<i2').tobytes())
+    print(k,'%.2f'%g,'%.2fs'%(len(v)/sr),end=' | ')
